@@ -1,0 +1,82 @@
+{
+  "1": {
+    "python": "T=0.5 top-p=0.9: A=0.8808 B=0.1192\nr=0.5 采样结果: A",
+    "js": "T=0.5 top-p=0.9: A=0.8808 B=0.1192\nr=0.5 采样结果: A"
+  },
+  "2": {
+    "python": "refund | orderId=A-1042\nescalate | 动作不在白名单内\nescalate | 输出不是合法 JSON",
+    "js": "refund | orderId=A-1042\nescalate | 动作不在白名单内\nescalate | 输出不是合法 JSON"
+  },
+  "3": {
+    "python": "events: {\"delta\":\"你\"} | {\"delta\":\"好\"} | [DONE]\ncost: $0.196",
+    "js": "events: {\"delta\":\"你\"} | {\"delta\":\"好\"} | [DONE]\ncost: $0.196"
+  },
+  "4": {
+    "python": "results: lookup_order=delivered | check_policy eligible=true\ninvalid: 参数校验失败: 缺少 days\nunknown: 未知工具: ghost",
+    "js": "results: lookup_order=delivered | check_policy eligible=true\ninvalid: 参数校验失败: 缺少 days\nunknown: 未知工具: ghost"
+  },
+  "5": {
+    "python": "turn 1 lookup_order -> status=delivered\nturn 2 check_policy -> eligible=true\nturn 3 final -> 符合 7 天无理由退货\nstopped=final",
+    "js": "turn 1 lookup_order -> status=delivered\nturn 2 check_policy -> eligible=true\nturn 3 final -> 符合 7 天无理由退货\nstopped=final"
+  },
+  "6": {
+    "python": "evidence: e2,e3 | omitted: e1\nmemories: 2 | history: \nused: 49",
+    "js": "evidence: e2,e3 | omitted: e1\nmemories: 2 | history: \nused: 49"
+  },
+  "7": {
+    "python": "same key: R-1 R-1 | executed=1\nnew key: R-2 | executed=2\nclip: 头头头头头头中中 / …[截断 16 字符]… / 中中尾尾尾尾尾尾",
+    "js": "same key: R-1 R-1 | executed=1\nnew key: R-2 | executed=2\nclip: 头头头头头头中中 / …[截断 16 字符]… / 中中尾尾尾尾尾尾"
+  },
+  "8": {
+    "python": "Q: 退款多久到账\nA: 根据资料：退款到账时间：审核通过后 7 个工作日内原路退回。\ncitations: refund-time=0.40\nQ: 今天天气怎么样\nA: 资料中没有足够依据。\ncitations: none",
+    "js": "Q: 退款多久到账\nA: 根据资料：退款到账时间：审核通过后 7 个工作日内原路退回。\ncitations: refund-time=0.40\nQ: 今天天气怎么样\nA: 资料中没有足够依据。\ncitations: none"
+  },
+  "9": {
+    "python": "pass@2(n=5,c=2)=0.70\npass@5(n=10,c=1)=0.50\npass@2(n=4,c=3)=1.00\nok: false | score: 0.50\nfailures: 缺少工具调用: search_kb ; 回答缺少关键词: 30 天",
+    "js": "pass@2(n=5,c=2)=0.70\npass@5(n=10,c=1)=0.50\npass@2(n=4,c=3)=1.00\nok: false | score: 0.50\nfailures: 缺少工具调用: search_kb ; 回答缺少关键词: 30 天"
+  },
+  "10": {
+    "python": "findings: market=市场规模 120 亿 | pricing=主力价格 199-299 元\nduplicates: 1 | conflicts: 主力价格 -> 199, 249",
+    "js": "findings: market=市场规模 120 亿 | pricing=主力价格 199-299 元\nduplicates: 1 | conflicts: 主力价格 -> 199, 249"
+  },
+  "11": {
+    "python": "status: done\npath: draft>review>draft>review\nfinal score: 10 | steps: 4",
+    "js": "status: done\npath: draft>review>draft>review\nfinal score: 10 | steps: 4"
+  },
+  "12": {
+    "python": "initialize: 2025-06-18 demo\ntools: add,boom\ncall add: 7 | isError: false\nunknown tool: -32602 未知工具: ghost\nboom isError: true\nunknown method: -32601\nnotification: null",
+    "js": "initialize: 2025-06-18 demo\ntools: add,boom\ncall add: 7 | isError: false\nunknown tool: -32602 未知工具: ghost\nboom isError: true\nunknown method: -32601\nnotification: null"
+  },
+  "13": {
+    "python": "budget reasons: tokens_exceeded\nvote: B | consensus: true | share: 0.60",
+    "js": "budget reasons: tokens_exceeded\nvote: B | consensus: true | share: 0.60"
+  },
+  "14": {
+    "python": "idle -> thinking -> awaiting_permission -> executing -> thinking -> done\nturns=2 pending=0",
+    "js": "idle -> thinking -> awaiting_permission -> executing -> thinking -> done\nturns=2 pending=0"
+  },
+  "15": {
+    "python": "read_file src/../.env -> deny\nread_file src/app.js -> allow\nwrite_file src/yarn.lock -> deny\nwrite_file src/app.js -> ask\nrun_tests  -> allow\ndelete_repo src/app.js -> deny",
+    "js": "read_file src/../.env -> deny\nread_file src/app.js -> allow\nwrite_file src/yarn.lock -> deny\nwrite_file src/app.js -> ask\nrun_tests  -> allow\ndelete_repo src/app.js -> deny"
+  },
+  "16": {
+    "python": "slowest: turn-1 > tool-batch > search (130ms)\ntokens=400 errors=tool-batch\ngate: ship warnings=1 blockers=0",
+    "js": "slowest: turn-1 > tool-batch > search (130ms)\ntokens=400 errors=tool-batch\ngate: ship warnings=1 blockers=0"
+  },
+  "17": {
+    "python": "idle -> streaming -> streaming -> awaiting_permission -> tool_running -> streaming -> streaming -> done\nmessages: 4 | draft_len: 0",
+    "js": "idle -> streaming -> streaming -> awaiting_permission -> tool_running -> streaming -> streaming -> done\nmessages: 4 | draft_len: 0"
+  },
+  "18": {
+    "python": "allow: read_file,run_tests\nask: write_file\ndeny: secrets/**,**/.env,run_command\nmodel: pro",
+    "js": "allow: read_file,run_tests\nask: write_file\ndeny: secrets/**,**/.env,run_command\nmodel: pro"
+  },
+  "19": {
+    "python": "prompt=修复登录 | max=-3 | verbose=false | positionals=run,--literal | errors=0\ndiff: equal,remove,add,equal | added=1 removed=1 unchanged=2",
+    "js": "prompt=修复登录 | max=-3 | verbose=false | positionals=run,--literal | errors=0\ndiff: equal,remove,add,equal | added=1 removed=1 unchanged=2"
+  },
+  "20": {
+    "python": "tool lookup_order -> decision=allow ok=true\ntool refund -> decision=deny ok=false\nstatus=final | turns=3 | answer=订单已签收，退款需人工确认。",
+    "js": "tool lookup_order -> decision=allow ok=true\ntool refund -> decision=deny ok=false\nstatus=final | turns=3 | answer=订单已签收，退款需人工确认。"
+  }
+}

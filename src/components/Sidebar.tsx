@@ -1,9 +1,10 @@
 import { CHAPTERS, PARTS, chaptersInPart } from '../data/course';
+import { MILESTONES } from '../data/studio';
 import { Icon } from './Icon';
 
 interface Props {
   open: boolean;
-  view: 'home' | 'chapter';
+  view: 'home' | 'chapter' | 'studio';
   chapterId: number | null;
   completed: Set<number>;
   onClose: () => void;
@@ -76,6 +77,24 @@ export function Sidebar({ open, view, chapterId, completed, onClose, onResetRequ
           ))}
         </div>
       </div>
+
+      <a
+        href="#/studio"
+        className={`side-studio ${view === 'studio' ? 'is-active' : ''}`}
+        aria-current={view === 'studio' ? 'page' : undefined}
+        onClick={onClose}
+      >
+        <span className="side-studio-icon" aria-hidden="true">
+          <Icon name="terminal" size={17} />
+        </span>
+        <span className="side-studio-main">
+          <strong>项目工坊</strong>
+          <small>工作台演示 · {MILESTONES.length} 个里程碑</small>
+        </span>
+        <span className="side-studio-count">
+          {doneCount}/{MILESTONES.length}
+        </span>
+      </a>
 
       <nav className="side-nav" aria-label="章节目录">
         {PARTS.map((part) => (

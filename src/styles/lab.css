@@ -637,6 +637,36 @@
   color: #ff9a91;
 }
 
+.console-line.level-info .console-caret {
+  color: #6fe0bf;
+}
+
+.console-line.level-warn .console-caret {
+  color: #ffd185;
+}
+
+.console-line.level-error .console-caret {
+  color: #ff9a91;
+}
+
+.console-line.level-muted .console-caret,
+.console-line.level-muted .console-text {
+  color: #7f95ab;
+}
+
+.console-pre {
+  margin: 2px 0 0 16px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: rgba(255, 154, 145, 0.08);
+  color: #ffb4ac;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 /* ============ Responsive ============ */
 @media (max-width: 860px) {
   .lab {

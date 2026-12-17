@@ -5,3 +5,6 @@ dist
 .DS_Store
 screenshots/
 .tmp/
+
+__pycache__/
+*.pyc

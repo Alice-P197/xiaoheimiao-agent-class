@@ -5,6 +5,7 @@ import {
   type ChapterMeta,
 } from '../data/course';
 import { Blocks, renderInline } from './Blocks';
+import { CodeExamples } from './CodeExamples';
 import { DeepDive } from './DeepDive';
 import { Icon } from './Icon';
 
@@ -69,6 +70,10 @@ export function ChapterView({
             <Icon name="code" size={15} />
             {labs} 个代码实验
           </span>
+          <span>
+            <Icon name="terminal" size={15} />
+            Python + JS 双语言
+          </span>
         </div>
 
         <div className="objectives">
@@ -101,6 +106,8 @@ export function ChapterView({
           </section>
         ))}
       </div>
+
+      <CodeExamples chapterId={chapter.id} />
 
       <DeepDive chapterId={chapter.id} />
 

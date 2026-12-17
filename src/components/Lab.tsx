@@ -330,11 +330,7 @@ export function Lab({ lab, initialCode, solved, onDraftChange, onSolved }: Props
 
             {!running && result && tab === 'console' && (
               <div className="console">
-                {result.logs.length === 0 ? (
-                  <div className="output-empty">
-                    <span>暂无输出</span>
-                  </div>
-                ) : (
+                {result.logs.length > 0 ? (
                   result.logs.map((log, i) => (
                     <div key={i} className={`console-line level-${log.level}`}>
                       <span className="console-caret" aria-hidden="true">
@@ -343,6 +339,44 @@ export function Lab({ lab, initialCode, solved, onDraftChange, onSolved }: Props
                       <span className="console-text">{log.text}</span>
                     </div>
                   ))
+                ) : result.error ? (
+                  <>
+                    <div className="console-line level-error">
+                      <span className="console-caret" aria-hidden="true">
+                        ✗
+                      </span>
+                      <span className="console-text">运行出错（{result.durationMs} ms）</span>
+                    </div>
+                    <pre className="console-pre">{result.error}</pre>
+                  </>
+                ) : (
+                  <>
+                    <div className={`console-line ${allPassed ? 'level-info' : 'level-warn'}`}>
+                      <span className="console-caret" aria-hidden="true">
+                        ›
+                      </span>
+                      <span className="console-text">
+                        运行完成 · 断言 {passedCount} / {totalCount} 通过 · {result.durationMs} ms
+                      </span>
+                    </div>
+                    {result.tests.map((t, i) => (
+                      <div key={`${t.name}-${i}`} className={`console-line ${t.ok ? 'level-info' : 'level-warn'}`}>
+                        <span className="console-caret" aria-hidden="true">
+                          {t.ok ? '✓' : '✗'}
+                        </span>
+                        <span className="console-text">
+                          {t.name}
+                          {!t.ok && t.error ? ` — ${t.error}` : ''}
+                        </span>
+                      </div>
+                    ))}
+                    <div className="console-line level-muted">
+                      <span className="console-caret" aria-hidden="true">
+                        #
+                      </span>
+                      <span className="console-text">代码没有调用 console.log()，以上是运行摘要与断言明细。</span>
+                    </div>
+                  </>
                 )}
               </div>
             )}

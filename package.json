@@ -9,6 +9,8 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "verify:labs": "node scripts/verify-labs.mjs",
+    "verify:examples": "node scripts/verify-examples.mjs",
+    "verify:project": "python -X utf8 -I project/test_xiaohei_agent.py",
     "deploy": "npm run build && gh-pages -d dist --dotfiles"
   },
   "dependencies": {

@@ -3,8 +3,11 @@ import 'prismjs/components/prism-javascript';
 import 'prismjs/components/prism-json';
 import 'prismjs/components/prism-bash';
 import 'prismjs/components/prism-yaml';
+import 'prismjs/components/prism-python';
 
 const ALIASES: Record<string, string> = {
+  py: 'python',
+  python: 'python',
   js: 'javascript',
   javascript: 'javascript',
   json: 'json',
@@ -36,6 +39,8 @@ export function highlightCode(code: string, lang: string): string {
 
 export function languageLabel(lang: string): string {
   const map: Record<string, string> = {
+    py: 'Python',
+    python: 'Python',
     js: 'JavaScript',
     javascript: 'JavaScript',
     json: 'JSON',

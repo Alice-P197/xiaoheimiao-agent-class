@@ -3,7 +3,7 @@ import { CHAPTERS, type ChapterMeta } from '../data/course';
 import { Icon } from './Icon';
 
 interface Props {
-  view: 'home' | 'chapter';
+  view: 'home' | 'chapter' | 'studio';
   chapter: ChapterMeta | null;
   completedCount: number;
   scrollProgress: number;
@@ -70,6 +70,14 @@ export function TopBar({
             <Icon name="chevron-right" size={13} />
             <span className="crumb-chapter">第 {pad(chapter.id)} 章</span>
             <span className="crumb-title">{chapter.title}</span>
+          </nav>
+        ) : view === 'studio' ? (
+          <nav className="crumbs" aria-label="面包屑">
+            <a href="#/" className="crumb-home">
+              课程
+            </a>
+            <Icon name="chevron-right" size={13} />
+            <span className="crumb-title">项目工坊</span>
           </nav>
         ) : (
           <span className="topbar-title">课程总览</span>

@@ -6,9 +6,10 @@ import { Footer } from './components/Footer';
 import { Home } from './components/Home';
 import { Icon } from './components/Icon';
 import { Sidebar } from './components/Sidebar';
+import { Studio } from './components/Studio';
 import { TopBar } from './components/TopBar';
 
-type Route = { view: 'home' } | { view: 'chapter'; id: number };
+type Route = { view: 'home' } | { view: 'chapter'; id: number } | { view: 'studio' };
 
 interface ProgressState {
   completed: number[];
@@ -43,6 +44,7 @@ function loadProgress(): ProgressState {
 
 function parseRoute(): Route {
   const raw = window.location.hash.replace(/^#\/?/, '');
+  if (/^studio\/?$/.test(raw)) return { view: 'studio' };
   const match = raw.match(/^chapter\/(\d+)\/?$/);
   if (match) {
     const id = Number(match[1]);
@@ -62,7 +64,7 @@ export default function App() {
   const toastTimer = useRef<number | null>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
 
-  const routeKey = route.view === 'chapter' ? `chapter-${route.id}` : 'home';
+  const routeKey = route.view === 'chapter' ? `chapter-${route.id}` : route.view;
   const chapter = route.view === 'chapter' ? CHAPTER_BY_ID[route.id] : null;
   const completedSet = useMemo(() => new Set(progress.completed), [progress.completed]);
   const solvedSet = useMemo(() => new Set(progress.solved), [progress.solved]);
@@ -71,6 +73,7 @@ export default function App() {
       chapter
         ? [
             ...chapter.sections.map((s) => ({ id: s.id, title: s.title })),
+            { id: 'code-examples', title: '双语言代码实战' },
             { id: 'deepdive', title: '深度精讲与面试追问' },
           ]
         : [],
@@ -94,11 +97,13 @@ export default function App() {
   useEffect(() => {
     document.title = chapter
       ? `第 ${pad(chapter.id)} 章 · ${chapter.title} — 小黑喵 Agent 开发小课堂`
-      : '小黑喵 Agent 开发小课堂';
+      : route.view === 'studio'
+        ? '项目工坊 · 小黑喵 Agent 工作台 — 小黑喵 Agent 开发小课堂'
+        : '小黑喵 Agent 开发小课堂';
     window.scrollTo({ top: 0, behavior: 'auto' });
     setMobileOpen(false);
     setActiveSection(chapter ? chapter.sections[0]?.id ?? '' : '');
-  }, [routeKey, chapter]);
+  }, [routeKey, chapter, route.view]);
 
   useEffect(() => {
     if (!chapter) {
@@ -126,7 +131,7 @@ export default function App() {
 
   useEffect(() => {
     if (!chapter) return;
-    const ids = [...chapter.sections.map((s) => s.id), 'deepdive'];
+    const ids = [...chapter.sections.map((s) => s.id), 'code-examples', 'deepdive'];
     const update = () => {
       let current = ids[0] ?? '';
       for (const id of ids) {
@@ -254,7 +259,9 @@ export default function App() {
           onJump={jumpTo}
         />
 
-        {route.view === 'home' || !chapter ? (
+        {route.view === 'studio' ? (
+          <Studio completed={completedSet} />
+        ) : route.view === 'home' || !chapter ? (
           <Home completed={completedSet} />
         ) : (
           <main id="main-content" className="chapter-shell">

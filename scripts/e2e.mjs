@@ -59,6 +59,10 @@ const statValues = (await page.locator('.hero-stats dd').allInnerTexts()).map((s
 check(statValues.join(',') === `20,${TOTAL_LABS},20,5`, 'home stats show 20 / 54 / 20 / 5', statValues.join(','));
 const overflowHome = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 check(overflowHome <= 1, 'home has no horizontal overflow', `delta=${overflowHome}`);
+check(
+  (await page.locator('.home-studio').count()) === 1 && (await page.locator('.home-studio a[href="#/studio"]').count()) >= 1,
+  'home has project studio banner'
+);
 
 // Chapter 1 + first lab flow
 await page.locator('.chapter-row').first().click();
@@ -71,6 +75,8 @@ let totalDiagrams = 0;
 let totalTables = 0;
 let totalSections = 0;
 let totalDeepDives = 0;
+let totalCodeExamples = 0;
+const badExamples = [];
 const labResults = [];
 let guideChecked = false;
 for (let id = 1; id <= TOTAL_CHAPTERS; id += 1) {
@@ -96,6 +102,23 @@ for (let id = 1; id <= TOTAL_CHAPTERS; id += 1) {
     const workedCount = await dd.locator('.dd-worked li').count();
     if (qaCount >= 3 && pitfallCount >= 2 && workedCount >= 3) totalDeepDives += 1;
   }
+
+  const ce = page.locator('#code-examples');
+  const ceCards = await ce.locator('.ce-card').count();
+  const ceLangs = (await ce.locator('.ce-lang').allInnerTexts()).map((s) => s.trim());
+  const ceOutputs = await ce.locator('.ce-output pre').allInnerTexts();
+  const ceWalk = await ce.locator('.ce-walk li').count();
+  const ceTakeaway = (await ce.locator('.ce-takeaway').count()) === 1 ? (await ce.locator('.ce-takeaway').innerText()).trim().length : 0;
+  const ceOk =
+    (await ce.count()) === 1 &&
+    ceCards === 2 &&
+    ceLangs.join(',') === 'Python,JavaScript' &&
+    ceOutputs.length === 2 &&
+    ceOutputs.every((o) => o.trim().length > 20 && !o.includes('无输出')) &&
+    ceWalk >= 3 &&
+    ceTakeaway > 20;
+  if (ceOk) totalCodeExamples += 1;
+  else badExamples.push({ id, ceCards, ceLangs: ceLangs.join(','), lens: ceOutputs.map((o) => o.trim().length), ceWalk, ceTakeaway });
 
   const labCount = await page.locator('.lab').count();
   check(labCount >= 2, `chapter ${id}: has at least 2 labs`, String(labCount));
@@ -144,6 +167,11 @@ check(totalDiagrams === 15, 'all 15 diagrams render', String(totalDiagrams));
 check(totalTables >= 6, 'comparison tables render', String(totalTables));
 check(totalSections >= 90, 'chapter sections render', String(totalSections));
 check(totalDeepDives === TOTAL_CHAPTERS, 'every chapter has deep-dive worked example, pitfalls and 3+ Q&A', String(totalDeepDives));
+check(
+  totalCodeExamples === TOTAL_CHAPTERS,
+  'every chapter has Python + JavaScript examples with real non-empty outputs, walkthrough and takeaway',
+  `${totalCodeExamples}/${TOTAL_CHAPTERS} ${JSON.stringify(badExamples)}`
+);
 check(guideChecked, 'lab guide panel opens with approach, pitfalls and interview notes');
 check(labResults.length === TOTAL_LABS, 'all 54 labs found and exercised', `found ${labResults.length}`);
 const badLabs = labResults.filter((r) => !(r.starterFailed && r.passText.includes('全部通过')));
@@ -160,6 +188,11 @@ await page.waitForTimeout(350);
 await page.locator('.dd-qa-item summary').first().click();
 await page.waitForTimeout(250);
 await page.screenshot({ path: path.join(shots, 'chapter-05-deepdive-1440.png') });
+
+// Dual-language code examples screenshot (chapter 5)
+await page.evaluate(() => document.getElementById('code-examples')?.scrollIntoView({ block: 'start' }));
+await page.waitForTimeout(350);
+await page.screenshot({ path: path.join(shots, 'chapter-05-examples-1440.png') });
 
 // Screenshots: client comparison chapter + gallery + lab
 await page.evaluate(() => {
@@ -226,7 +259,14 @@ await page.waitForTimeout(200);
 const sectionCount = await page.locator('.chapter-section').count();
 await page.locator('.topbar-btn').click();
 await page.waitForSelector('.toc-pop');
-check((await page.locator('.toc-pop-item').count()) === sectionCount + 1, 'TOC lists all sections + deep dive', `${await page.locator('.toc-pop-item').count()} / ${sectionCount + 1}`);
+const tocTexts = await page.locator('.toc-pop-item').allInnerTexts();
+check(
+  (await page.locator('.toc-pop-item').count()) === sectionCount + 2 &&
+    tocTexts.some((t) => t.includes('双语言代码实战')) &&
+    tocTexts.some((t) => t.includes('深度精讲')),
+  'TOC lists all sections + dual-language examples + deep dive',
+  `${await page.locator('.toc-pop-item').count()} / ${sectionCount + 2}`
+);
 await page.locator('.toc-pop-item').nth(1).click();
 await page.waitForTimeout(700);
 check((await page.locator('.toc-pop').count()) === 0, 'TOC closes after jump');
@@ -239,6 +279,74 @@ await page.locator('.modal .btn-danger').click();
 await page.waitForTimeout(300);
 const afterReset = await page.evaluate((key) => JSON.parse(localStorage.getItem(key) || '{}'), STORAGE_KEY);
 check((afterReset.completed || []).length === 0 && (afterReset.solved || []).length === 0, 'reset clears progress');
+
+// Project studio + live workbench demo
+await page.evaluate(() => {
+  window.location.hash = '#/studio';
+});
+await page.waitForSelector('.wb');
+await page.waitForTimeout(450);
+check((await page.locator('.studio-hero h1').innerText()).includes('小黑喵 Agent 工作台'), 'studio hero renders');
+check((await page.locator('.ms-card').count()) === 20, 'studio lists 20 milestones', String(await page.locator('.ms-card').count()));
+check((await page.locator('.ms-card.is-done').count()) === 0, 'milestones start locked after progress reset');
+check((await page.locator('.wb-policy-panel li').count()) === 5, 'workbench lists 5 tools with policies');
+check((await page.locator('.wb-trace-empty').count()) === 1, 'workbench trace starts empty');
+await page.screenshot({ path: path.join(shots, 'studio-1440.png') });
+await page.screenshot({ path: path.join(shots, 'studio-1440-full.png'), fullPage: true });
+
+// 1) refund flow approved
+await page.locator('.wb-quick-btn').first().click();
+await page.waitForSelector('.wb-approval', { timeout: 12000 });
+const approvalText = await page.locator('.wb-approval').innerText();
+check(approvalText.includes('create_refund') && approvalText.includes('生效写入'), 'workbench asks for approval before create_refund');
+const traceBefore = await page.locator('.wb-trace-item').count();
+check(traceBefore >= 4, 'workbench trace records tool calls and permission decisions before approval', String(traceBefore));
+await page.screenshot({ path: path.join(shots, 'studio-workbench-approval-1440.png') });
+await page.locator('.wb-approval .btn-primary').click();
+await page.waitForSelector('.wb-achievement', { timeout: 12000 });
+await page.waitForTimeout(300);
+const chatApproved = await page.locator('.wb-messages').innerText();
+check(chatApproved.includes('创建退款单') && chatApproved.includes('R-1042'), 'approved run creates refund R-1042 and reports it');
+const traceApproved = (await page.locator('.wb-trace-item').allInnerTexts()).join('\n');
+check(traceApproved.includes('用户已允许执行') && traceApproved.includes('R-1042'), 'trace records approval and tool observation');
+const budgetText = await page.locator('.wb-budget-foot').innerText();
+check(/\$0\.(?!0000)\d{4}/.test(budgetText), 'workbench usage updates tokens, turns and cost', budgetText.replace(/\s+/g, ' '));
+check((await page.locator('.wb-status').innerText()).includes('已完成'), 'workbench status ends as done');
+check((await page.evaluate(() => localStorage.getItem('xiaoheimiao-workbench-ran-v1'))) === '1', 'workbench records that a run completed');
+await page.screenshot({ path: path.join(shots, 'studio-workbench-done-1440.png') });
+
+// 2) refund flow denied -> no write
+await page.locator('.wb-new').click();
+await page.waitForTimeout(200);
+await page.locator('.wb-quick-btn').first().click();
+await page.waitForSelector('.wb-approval', { timeout: 12000 });
+await page.locator('.wb-approval .wb-deny').click();
+await page.waitForSelector('.wb-achievement', { timeout: 12000 });
+await page.waitForTimeout(250);
+const chatDenied = await page.locator('.wb-messages').innerText();
+const traceDenied = (await page.locator('.wb-trace-item').allInnerTexts()).join('\n');
+check(chatDenied.includes('已取消退款申请') && chatDenied.includes('保持「已签收」'), 'denied run writes nothing and explains that');
+check(traceDenied.includes('用户拒绝执行') && traceDenied.includes('未创建退款单'), 'denied run traces rejection and skipped write');
+check((await page.locator('.wb-session').count()) === 2, 'workbench sessions are isolated', String(await page.locator('.wb-session').count()));
+check((await page.locator('.wb-achievement').count()) === 1, 'only the active session shows its result');
+
+// 3) calculator quick prompt
+await page.locator('.wb-new').click();
+await page.waitForTimeout(200);
+await page.locator('.wb-quick-btn').nth(1).click();
+await page.waitForSelector('.wb-achievement', { timeout: 12000 });
+await page.waitForTimeout(250);
+const chatCalc = await page.locator('.wb-messages').innerText();
+check(chatCalc.includes('515.2'), 'calculator prompt computes 199 + 249 plus 15% = 515.2', chatCalc.replace(/\s+/g, ' ').slice(-90));
+
+// 4) KB quick prompt
+await page.locator('.wb-new').click();
+await page.waitForTimeout(200);
+await page.locator('.wb-quick-btn').nth(2).click();
+await page.waitForSelector('.wb-achievement', { timeout: 12000 });
+await page.waitForTimeout(250);
+const chatKb = await page.locator('.wb-messages').innerText();
+check(chatKb.includes('《退款规则》') && chatKb.includes('7 个工作日内原路退回'), 'KB prompt cites the refund-time policy');
 
 // Mobile
 const mobile = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
@@ -281,6 +389,64 @@ await mp.evaluate(() => {
 });
 await mp.waitForTimeout(350);
 await mp.screenshot({ path: path.join(shots, 'mobile-lab-390.png') });
+
+// Mobile lab console summary (no "暂无输出")
+await mp.evaluate(() => {
+  window.location.hash = '#/chapter/1';
+});
+await mp.waitForSelector('.lab');
+await mp.waitForTimeout(300);
+const firstLabMobile = mp.locator('.lab').first();
+await firstLabMobile.locator('.btn-run').click();
+await firstLabMobile.locator('.checks-summary, .run-error').waitFor({ timeout: 9000 });
+await firstLabMobile.locator('.tab').nth(1).click();
+await mp.waitForTimeout(200);
+const consoleText = await firstLabMobile.locator('.console').innerText();
+check(
+  consoleText.includes('运行完成') && consoleText.includes('断言') && !consoleText.includes('暂无输出'),
+  'lab console tab shows run summary and check details instead of an empty state',
+  consoleText.replace(/\s+/g, ' ').slice(0, 90)
+);
+
+// Mobile home studio banner + studio page + workbench interaction
+await mp.evaluate(() => {
+  window.location.hash = '#/';
+});
+await mp.waitForSelector('.home-studio');
+await mp.waitForTimeout(400);
+const overflowHomeBanner = await mp.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+check(overflowHomeBanner <= 1, 'mobile home with studio banner has no horizontal overflow', `delta=${overflowHomeBanner}`);
+
+await mp.evaluate(() => {
+  window.location.hash = '#/studio';
+});
+await mp.waitForSelector('.wb');
+await mp.waitForTimeout(450);
+const overflowStudio = await mp.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+check(overflowStudio <= 1, 'mobile studio has no horizontal overflow', `delta=${overflowStudio}`);
+await mp.screenshot({ path: path.join(shots, 'studio-390.png') });
+await mp.evaluate(() => document.getElementById('workbench')?.scrollIntoView({ block: 'start' }));
+await mp.waitForTimeout(350);
+await mp.screenshot({ path: path.join(shots, 'studio-workbench-390.png') });
+await mp.locator('.wb-quick-btn').first().click();
+await mp.waitForSelector('.wb-approval', { timeout: 12000 });
+await mp.evaluate(() => document.querySelector('.wb-approval')?.scrollIntoView({ block: 'center' }));
+await mp.waitForTimeout(250);
+await mp.screenshot({ path: path.join(shots, 'studio-workbench-approval-390.png') });
+await mp.locator('.wb-approval .btn-primary').click();
+await mp.waitForSelector('.wb-achievement', { timeout: 12000 });
+await mp.waitForTimeout(300);
+const overflowStudioDone = await mp.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+check(overflowStudioDone <= 1, 'mobile workbench after run has no horizontal overflow', `delta=${overflowStudioDone}`);
+check((await mp.locator('.wb-messages').innerText()).includes('R-1042'), 'mobile workbench completes approved refund flow');
+await mp.evaluate(() => document.querySelector('.wb-achievement')?.scrollIntoView({ block: 'center' }));
+await mp.waitForTimeout(250);
+await mp.screenshot({ path: path.join(shots, 'studio-workbench-done-390.png') });
+
+// Mobile menu includes studio link
+await mp.locator('.topbar-menu').click();
+await mp.waitForTimeout(400);
+check((await mp.locator('.side-studio').count()) === 1 && (await mp.locator('.side-studio.is-active').count()) === 1, 'mobile sidebar shows active studio entry');
 
 // Reduced motion: hero stays at step 0 until user acts
 const rm = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' });

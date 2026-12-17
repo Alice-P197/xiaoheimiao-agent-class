@@ -94,9 +94,9 @@ export function Home({ completed }: Props) {
             <span className="hero-title-accent">小课堂</span>
           </h1>
           <p className="hero-lead">
-            五个阶段、二十个章节、五十四道可运行代码题。从大模型如何工作开始，把单 Agent
-            讲透，再走到多智能体、Harness 架构，最后对比 Claude Code、Codex、DSH 与
-            Antigravity 的客户端设计，带你真正从入门到精通。
+            五个阶段、二十个章节、五十四道可运行代码题、四十份 Python + JavaScript 双语言实战。
+            从大模型如何工作开始，把单 Agent 讲透，再走到多智能体与 Harness 架构，最后对比
+            Claude Code、Codex、DSH 与 Antigravity 的客户端设计——每一章交付一个模块，学完就拼出一个能用的 Agent 工作台。
           </p>
           <div className="hero-actions">
             <a className="btn btn-primary btn-lg" href={`#/chapter/${nextChapter.id}`}>
@@ -130,6 +130,61 @@ export function Home({ completed }: Props) {
         <div className="hero-visual">
           <div className="hero-visual-glow" aria-hidden="true" />
           <HeroLoop />
+        </div>
+      </section>
+
+      <section className="home-studio" aria-labelledby="home-studio-title">
+        <div className="home-studio-copy">
+          <span className="home-studio-kicker">毕业项目 · 项目工坊</span>
+          <h2 id="home-studio-title">边学边搭：一个小黑喵 Agent 工作台</h2>
+          <p>
+            二十个章节对应二十个可验收的里程碑。每学完一章，你就为工作台装上一个真实模块：工具分发、主循环、权限引擎、Trace、会话状态机……
+            全部拼装完成后，你会得到一个会调工具、写入前先请你确认、全程可审计的 Agent 应用。
+          </p>
+          <ul className="home-studio-points">
+            <li>
+              <Icon name="play" size={15} />
+              <span>页面内直接体验：查订单、算金额、检索制度、审批退款</span>
+            </li>
+            <li>
+              <Icon name="code" size={15} />
+              <span>Python CLI 与浏览器 JS 双实现，仓库源码可本地运行</span>
+            </li>
+            <li>
+              <Icon name="circle-check" size={15} />
+              <span>里程碑随学习进度自动点亮，完成后解锁毕业证书</span>
+            </li>
+          </ul>
+          <a className="btn btn-primary btn-lg" href="#/studio">
+            进入项目工坊
+            <Icon name="arrow-right" size={17} />
+          </a>
+        </div>
+        <div className="home-studio-visual" aria-hidden="true">
+          <div className="hsv-window">
+            <div className="hsv-bar">
+              <span />
+              <span />
+              <span />
+              <em>小黑喵工作台</em>
+            </div>
+            <div className="hsv-rows">
+              <div className="hsv-row hsv-row--user">订单 A-1042 能退款吗？</div>
+              <div className="hsv-row hsv-row--tool">
+                <code>lookup_order</code>
+                <span className="hsv-tag hsv-tag--allow">allow</span>
+              </div>
+              <div className="hsv-row hsv-row--tool">
+                <code>check_policy</code>
+                <span className="hsv-tag hsv-tag--allow">allow</span>
+              </div>
+              <div className="hsv-row hsv-row--ask">
+                <code>create_refund</code>
+                <span className="hsv-tag hsv-tag--ask">等待确认</span>
+              </div>
+              <div className="hsv-row hsv-row--done">退款单 R-1042 已创建 · 3 个工作日内原路退回</div>
+            </div>
+          </div>
         </div>
       </section>
 

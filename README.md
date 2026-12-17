@@ -1,10 +1,11 @@
 # 小黑喵 Agent 开发小课堂
 
-一套以**代码题练习**为核心的交互式 Agent 工程教程：**5 个阶段、20 个章节、54 道可运行代码题、20 个典型案例、15 幅架构图**。
+一套以**代码题练习 + 项目实战**为核心的交互式 Agent 工程教程：**5 个阶段、20 个章节、54 道可运行代码题、40 份 Python × JavaScript 双语言实战（均附真实运行输出）、20 个典型案例、15 幅架构图、1 个可交互的 Agent 工作台与 1 个零依赖 Python CLI 项目**。
 
-从大模型如何工作讲起，把单 Agent 彻底讲明白，再进入多智能体、Harness 架构与客户端设计，横向对比 Claude Code、Codex、DSH 与 Antigravity，最后用综合实战与排错题冲刺大厂面试。
+从大模型如何工作讲起，把单 Agent 彻底讲明白，再进入多智能体、Harness 架构与客户端设计，横向对比 Claude Code、Codex、DSH 与 Antigravity，最后用综合实战与排错题冲刺大厂面试。每一章对应「项目工坊」里的一个里程碑，学完一章就为工作台装上一块真实模块。
 
-**在线访问**：<https://alice-p197.github.io/xiaoheimiao-agent-class/>
+**在线访问**：<https://alice-p197.github.io/xiaoheimiao-agent-class/>  
+**项目工坊（毕业项目）**：<https://alice-p197.github.io/xiaoheimiao-agent-class/#/studio>
 
 ---
 
@@ -37,6 +38,12 @@
 
 ## 特点
 
+- **项目工坊：从零搭出一个小黑喵 Agent 工作台**（`#/studio`）：
+  - 页面内直接运行的**工作台实时演示**（`Workbench.tsx` + `workbenchEngine.ts`）：三栏客户端界面，会话列表、流式对话、审批卡片、深色运行轨迹、工具权限表与 Token 预算。支持查订单、核对退款政策、计算金额与含税价、检索制度知识库；`create_refund` 命中 `ask` 策略时暂停并弹出确认卡，**允许**会生成退款单 `R-1042` 并写入 trace，**拒绝**则明确回答「未创建任何退款单」，`calculator`、`search_kb` 等只读工具自动执行。支持新建/切换会话、停止运行、拒绝后状态保持一致。
+  - **20 个里程碑**：每章一个可验收的交付模块（模型适配器与预算器、结构化决策解析器、流式网关、工具注册表、Agent 主循环、上下文组装、幂等与裁剪、RAG、评测、Supervisor/Worker、状态图、MCP、预算与回放、运行时事件总线、权限引擎、Trace 与门禁、会话状态机、配置分层、命令面板、内核集成），完成章节后自动点亮；集齐 20 个里程碑解锁毕业证书。
+  - **Python CLI 项目**（`project/xiaohei_agent.py`，零第三方依赖）：与网页工作台同一架构的终端实现。`--demo` 无需网络与 API Key 即可完整走一遍「查询订单 → 核对政策 → 写入前确认 → 生成答复」并输出 trace、Token 与费用；`--deny` 验证拒绝时不产生任何写入；`--live` 接入任意 OpenAI 兼容模型（从环境变量读取 `OPENAI_API_KEY` / `OPENAI_BASE_URL` / `OPENAI_MODEL`），工具参数校验、权限分级、未知工具拒绝与异常观察交还模型均与网页版一致。附 `project/test_xiaohei_agent.py` 11 个离线用例与 `project/README.md` 20 步搭建路线。
+- **Python × JavaScript 双语言代码实战**：20 章每章一组同一算法的两种实现（`src/examples/chXX.py` 与 `.js`），共 40 份可运行示例，全部由 `scripts/verify-examples.mjs` 分别用真实 Python 与 Node 执行并比对输出，页面展示逐字真实的运行输出，并配「逐行看懂」与「工程落地」。每章还附「深度精讲」与全部 54 道题的精讲面板。
+- **实验输出不再留白**：代码题的「输出」标签页在没有 `console.log()` 时也会展示结构化的运行摘要与逐项断言详情（通过数、耗时、失败原因），而不是空的「暂无输出」。
 - **54 道可运行代码题，每题都配「题解精讲」**：题目说明、初始代码、运行、逐项断言（共 301 项检查）、提示、参考答案、重置确认之外，新增「精讲」面板：**解题思路、关键步骤、常见坑、面试延伸**四个部分，全部 54 题均已覆盖，帮助学习者理解「为什么这样写」而不是只对答案。
 - **每章「深度精讲」**：20 章各配一组**数字例 / 推演**（手算采样、SSE 切包、成本账、预算分配、检索打分、Pass@k、评审与断点恢复、路径权限判定、发布门禁、会话状态、参数解析、Diff 回溯、系统设计时间分配等）、**常见误区**（每条解释错误原因与正确做法）和 **3 道面试追问 + 参考答案**（共 60 组问答，可先思考再展开）。
 - **真正从零到面试**：从 Token 预测与采样讲起，覆盖大模型 API 工程、工具调用、单 Agent、RAG、评测、多智能体、状态图、MCP、Harness、客户端设计、系统设计与排错。
@@ -46,26 +53,37 @@
 
 ## 本地运行
 
-需要 Node.js 20+（开发环境使用 Node 24）。
+需要 Node.js 20+（开发环境使用 Node 24）；运行 Python 项目与双语言示例校验需要 Python 3.10+（开发环境使用 Python 3.14）。
 
 ```powershell
 npm install
 npm run dev        # 本地开发
 npm run build      # 类型检查 + 生产构建到 dist/
 npm run preview    # 预览构建产物（默认 http://localhost:4173/）
+
+# 项目工坊的 Python CLI 版本（不需要安装任何依赖）
+python project/xiaohei_agent.py --demo            # 确定性演示
+python project/xiaohei_agent.py --demo --deny     # 模拟用户拒绝写入
+python project/xiaohei_agent.py --live --task "订单 A-1042 能退款吗？"   # 需设置 OPENAI_API_KEY
 ```
 
 ## 验证
 
 ```powershell
-# 1. 在 Node 中校验全部 54 道题：参考答案必须全过，初始代码必须失败
+# 1. 在 Node 中校验全部 54 道题：参考答案必须全过，初始代码必须失败（301 项断言）
 npm run verify:labs
 
-# 2. 浏览器端到端检查（需先启动 npm run preview）
+# 2. 用真实 python 与 node 分别运行 20 组双语言示例，比对两边输出并写入 src/data/exampleOutputs.json
+npm run verify:examples
+
+# 3. Python CLI 项目离线自测（11 个用例）
+npm run verify:project
+
+# 4. 浏览器端到端检查（需先启动 npm run preview）
 node scripts/e2e.mjs   # 自动查找 Chrome/Edge，或设置 CHROME_PATH
 ```
 
-`scripts/e2e.mjs` 会检查首页、全部 20 章、54 道题的「初始失败 → 应用答案 → 全部通过」、15 幅图与对比表渲染、每章深度精讲（数字例 + 误区 + 3 个追问）、题目精讲面板、客户端截图加载与点击放大/ESC 关闭、进度持久化、目录弹层、重置进度、移动端布局与无障碍动效设置，并输出截图到 `screenshots/`（已忽略提交）。
+`scripts/e2e.mjs` 会检查首页与项目工坊横幅、全部 20 章、54 道题的「初始失败 → 应用答案 → 全部通过」、15 幅图与对比表渲染、每章双语言代码实战（Python + JavaScript 两张卡、真实非空输出、逐行看懂、工程落地）、每章深度精讲（数字例 + 误区 + 3 个追问）、题目精讲面板与代码题输出摘要、客户端截图加载与点击放大/ESC 关闭、项目工坊 20 个里程碑、工作台交互（退款审批允许/拒绝、会话隔离、金额计算、知识库检索、trace 与预算更新）、进度持久化、目录弹层（含代码实战与深度精讲）、重置进度、移动端布局与无障碍动效设置，并输出截图到 `screenshots/`（已忽略提交）。
 
 ## 部署到 GitHub Pages
 
@@ -84,12 +102,15 @@ xiaoheimiao-agent-class/（本地目录：work/agent-dev-mastery）
 ├─ src/
 │  ├─ App.tsx                 路由、学习进度、弹窗、Toast
 │  ├─ components/
-│  │  ├─ Home.tsx             首页：Hero、五阶段课程地图、典型应用
-│  │  ├─ ChapterView.tsx      章节页：头部、正文、要点、参考、翻页
+│  │  ├─ Home.tsx             首页：Hero、项目工坊横幅、五阶段课程地图、典型应用
+│  │  ├─ Studio.tsx           项目工坊页（#/studio）：里程碑进度、工作台、Python CLI 指南
+│  │  ├─ Workbench.tsx        页面内实时 Agent 工作台（会话 / 对话 / 轨迹与预算三栏）
+│  │  ├─ ChapterView.tsx      章节页：头部、正文、双语言实战、深度精讲、要点、翻页
+│  │  ├─ CodeExamples.tsx     每章 Python × JavaScript 双语言代码与真实输出
 │  │  ├─ Blocks.tsx           自定义 Markdown 块渲染（含表格）
 │  │  ├─ ClientGallery.tsx    第 18 章客户端截图画廊与大图查看
 │  │  ├─ DeepDive.tsx         每章「数字例 / 常见误区 / 面试追问」组件
-│  │  ├─ Lab.tsx              代码题工作台（含精讲面板）
+│  │  ├─ Lab.tsx              代码题工作台（含精讲面板与运行摘要输出）
 │  │  ├─ CodeEditor.tsx       CodeMirror 6 编辑器
 │  │  ├─ CodeBlock.tsx        静态代码块与复制
 │  │  ├─ Diagrams.tsx         15 幅内联 SVG 架构图
@@ -101,20 +122,29 @@ xiaoheimiao-agent-class/（本地目录：work/agent-dev-mastery）
 │  │  ├─ labs.ts              54 道题的元数据 + 代码加载
 │  │  ├─ labGuides.ts         54 道题的题解精讲（思路/步骤/常见坑/面试延伸）
 │  │  ├─ deepdive.ts          20 章深度精讲（数字例/误区/面试追问与答案）
+│  │  ├─ examples.ts          双语言示例元数据（场景、逐行看懂、工程落地）与加载
+│  │  ├─ exampleOutputs.json  由 verify-examples 生成的真实运行输出
+│  │  ├─ studio.ts            20 个里程碑与工作台工具清单
 │  │  ├─ chapters/ch01.md…    20 章正文
 │  │  └─ labs 语法见下方
-│  ├─ 注：public/clients/ 存放 10 张客户端官方截图（WebP/PNG）
+│  ├─ examples/ch01.py…       20 章双语言示例（每章 .py + .js，共 40 份）
 │  ├─ labs/<lab-id>.js        54 个单文件题目
 │  ├─ lib/
 │  │  ├─ runner.ts            iframe 沙箱运行器
 │  │  ├─ markdown.ts          章节 Markdown 解析器
-│  │  └─ highlight.ts         Prism 代码高亮
+│  │  ├─ workbenchEngine.ts   工作台演示引擎（意图路由、工具、权限、trace、预算）
+│  │  └─ highlight.ts         Prism 代码高亮（JS + Python）
 │  ├─ runner/runtime.js       沙箱内注入的 MockLLM / Agent
-│  └─ styles/                 tokens / base / layout / home / content / lab
+│  └─ styles/                 tokens / base / layout / home / content / lab / studio
+├─ project/
+│  ├─ xiaohei_agent.py        零依赖 Python CLI：工具、权限确认、trace、演示/真实双模式
+│  ├─ test_xiaohei_agent.py   11 个离线自测用例
+│  └─ README.md               20 步搭建路线与架构说明
 ├─ scripts/
 │  ├─ verify-labs.mjs         Node 端题目校验
+│  ├─ verify-examples.mjs     运行 20 组 Python/JS 示例并比对输出
 │  └─ e2e.mjs                 浏览器端到端检查
-├─ public/                    favicon、.nojekyll
+├─ public/                    favicon、.nojekyll、clients/（10 张客户端官方截图）
 └─ docs/STATUS.md             项目交接
 ```
 
