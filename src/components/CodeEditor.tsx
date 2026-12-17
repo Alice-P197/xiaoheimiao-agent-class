@@ -3,6 +3,7 @@ import { EditorState, Prec } from '@codemirror/state';
 import { EditorView, keymap, lineNumbers, highlightActiveLine, highlightActiveLineGutter, drawSelection, dropCursor } from '@codemirror/view';
 import { history, historyKeymap, defaultKeymap, indentWithTab } from '@codemirror/commands';
 import { javascript } from '@codemirror/lang-javascript';
+import { python } from '@codemirror/lang-python';
 import { HighlightStyle, syntaxHighlighting, indentUnit } from '@codemirror/language';
 import { tags } from '@lezer/highlight';
 
@@ -80,9 +81,10 @@ interface Props {
   onChange: (next: string) => void;
   onRun?: () => void;
   ariaLabel?: string;
+  lang?: 'javascript' | 'python';
 }
 
-export function CodeEditor({ value, onChange, onRun, ariaLabel = '代码编辑器' }: Props) {
+export function CodeEditor({ value, onChange, onRun, ariaLabel = '代码编辑器', lang = 'javascript' }: Props) {
   const hostRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
   const onChangeRef = useRef(onChange);
@@ -101,9 +103,9 @@ export function CodeEditor({ value, onChange, onRun, ariaLabel = '代码编辑�
         history(),
         drawSelection(),
         dropCursor(),
-        indentUnit.of('  '),
-        EditorState.tabSize.of(2),
-        javascript(),
+        indentUnit.of(lang === 'python' ? '    ' : '  '),
+        EditorState.tabSize.of(lang === 'python' ? 4 : 2),
+        lang === 'python' ? python() : javascript(),
         syntaxHighlighting(codeHighlight),
         codeTheme,
         EditorView.lineWrapping,

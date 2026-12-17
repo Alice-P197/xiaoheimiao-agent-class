@@ -10,8 +10,14 @@ const outputs = {};
 let failed = 0;
 let mismatched = 0;
 
-for (let id = 1; id <= 20; id += 1) {
-  const name = `ch${String(id).padStart(2, '0')}`;
+const names = [
+  ...Array.from({ length: 20 }, (_, i) => `ch${String(i + 1).padStart(2, '0')}`),
+  'capstone',
+];
+let compared = 0;
+
+for (const name of names) {
+  const isCapstone = name === 'capstone';
   const pyFile = path.join(root, 'src/examples', `${name}.py`);
   const jsFile = path.join(root, 'src/examples', `${name}.js`);
   let pyOut = '';
@@ -32,7 +38,8 @@ for (let id = 1; id <= 20; id += 1) {
     failed += 1;
     console.log(`FAIL  ${name}.js: ${err.stderr || err.message}`);
   }
-  outputs[id] = { python: pyOut, js: jsOut };
+  outputs[isCapstone ? 'capstone' : Number(name.slice(2))] = { python: pyOut, js: jsOut };
+  compared += 1;
   if (pyOut && jsOut && pyOut !== jsOut) {
     mismatched += 1;
     console.log(`DIFF  ${name}: python and js outputs differ`);
@@ -48,4 +55,4 @@ if (failed > 0) {
   console.error(`\n${failed} example(s) failed to execute`);
   process.exit(1);
 }
-console.log(`\nAll 20 chapter examples executed (${mismatched} output mismatches).`);
+console.log(`\nAll ${compared} example pairs executed (20 chapters + capstone; ${mismatched} output mismatches).`);

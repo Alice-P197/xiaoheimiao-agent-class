@@ -22,7 +22,7 @@ export interface RunResult {
 
 const RUNNER_SCRIPT = `
 (function () {
-  var TIMEOUT_MS = 5000;
+  var DEFAULT_TIMEOUT_MS = 5000;
 
   function fmt(v) {
     if (typeof v === 'string') return v;
@@ -40,6 +40,8 @@ const RUNNER_SCRIPT = `
   window.addEventListener('message', async function (event) {
     var data = event.data || {};
     if (data.type !== 'run') return;
+    var TIMEOUT_MS = Number(data.timeoutMs) > 0 ? Number(data.timeoutMs) : DEFAULT_TIMEOUT_MS;
+    globalThis.__XHM_CTX__ = data.ctx === undefined ? null : data.ctx;
 
     var logs = [];
     var fakeConsole = {};
@@ -82,7 +84,7 @@ const RUNNER_SCRIPT = `
         fn(fakeConsole),
         new Promise(function (_, reject) {
           setTimeout(function () {
-            reject(new Error('运行超时（' + (TIMEOUT_MS / 1000) + ' 秒）：可能存在死循环或未结束的 Promise'));
+            reject(new Error('运行超时（' + Math.round(TIMEOUT_MS / 1000) + ' 秒）：可能存在死循环、未结束的 Promise，或模型接口响应过慢'));
           }, TIMEOUT_MS);
         })
       ]);
@@ -101,16 +103,29 @@ const RUNNER_SCRIPT = `
 })();
 `;
 
-const IFDOC = () =>
+const IFDOC = (allowNetwork = false) =>
   '<!doctype html><html><head><meta charset="utf-8">' +
-  '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\' \'unsafe-eval\'; style-src \'unsafe-inline\'">' +
+  '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\' \'unsafe-eval\'; style-src \'unsafe-inline\'' +
+  (allowNetwork ? "; connect-src *" : '') +
+  '">' +
   '</head><body><script>' +
   runtimeSource +
   '\n' +
   RUNNER_SCRIPT +
   '<\/script></body></html>';
 
-export function runInSandbox(code: string, tests: string): Promise<RunResult> {
+export interface SandboxOptions {
+  /** 注入为 iframe 全局变量 __XHM_CTX__（会经过 postMessage 结构化克隆） */
+  ctx?: unknown;
+  /** 允许 iframe 内代码发起网络请求（仅毕业内核的 BYOK 运行使用）；默认禁止 */
+  allowNetwork?: boolean;
+  timeoutMs?: number;
+  /** 是否加载 MockLLM / Agent 运行时（毕业内核不需要，可关闭以减小体积） */
+  runtime?: boolean;
+}
+
+export function runInSandbox(code: string, tests: string, opts: SandboxOptions = {}): Promise<RunResult> {
+  const timeoutMs = opts.timeoutMs ?? 5000;
   return new Promise((resolve) => {
     const iframe = document.createElement('iframe');
     iframe.setAttribute('sandbox', 'allow-scripts');
@@ -140,11 +155,11 @@ export function runInSandbox(code: string, tests: string): Promise<RunResult> {
         ok: false,
         logs: [],
         tests: [],
-        error: '运行超时（5 秒）：可能存在死循环或未结束的 Promise',
+        error: `运行超时（${Math.round(timeoutMs / 1000)} 秒）：可能存在死循环、未结束的 Promise，或模型接口响应过慢`,
         durationMs: Math.round(performance.now() - started),
         timedOut: true,
       });
-    }, 5600);
+    }, timeoutMs + 700);
 
     function onMessage(event: MessageEvent) {
       if (event.source !== iframe.contentWindow) return;
@@ -152,7 +167,10 @@ export function runInSandbox(code: string, tests: string): Promise<RunResult> {
       if (!data || typeof data !== 'object') return;
 
       if (data.type === 'ready') {
-        iframe.contentWindow?.postMessage({ type: 'run', code, tests }, '*');
+        iframe.contentWindow?.postMessage(
+          { type: 'run', code, tests, ctx: opts.ctx, timeoutMs },
+          '*'
+        );
         return;
       }
 
@@ -172,6 +190,7 @@ export function runInSandbox(code: string, tests: string): Promise<RunResult> {
 
     window.addEventListener('message', onMessage);
     document.body.appendChild(iframe);
-    iframe.srcdoc = IFDOC();
+    const doc = IFDOC(Boolean(opts.allowNetwork));
+    iframe.srcdoc = opts.runtime === false ? doc.replace(runtimeSource + '\n', '') : doc;
   });
 }

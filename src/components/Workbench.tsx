@@ -8,6 +8,8 @@ import {
   type WbTrace,
   type WbUsage,
 } from '../lib/workbenchEngine';
+import { runByokTask } from '../lib/byokEngine';
+import { byokReady, type ByokSettings } from '../lib/byok';
 import { Icon } from './Icon';
 
 interface ChatMsg {
@@ -34,6 +36,7 @@ const PHASE_LABEL: Record<WbPhase, string> = {
   awaiting_permission: '等待确认',
   done: '已完成',
   stopped: '已停止',
+  error: '调用失败',
 };
 
 const BUDGET = 8000;
@@ -65,7 +68,8 @@ const TONE_CLASS: Record<string, string> = {
   info: 'is-info',
 };
 
-export function Workbench() {
+export function Workbench({ byok = null }: { byok?: ByokSettings | null }) {
+  const live = Boolean(byok && byok.enabled && byokReady(byok));
   const first = useRef<Session | null>(null);
   if (!first.current) first.current = newSession();
   const [sessions, setSessions] = useState<Session[]>([first.current]);
@@ -142,6 +146,10 @@ export function Workbench() {
     const controller = new AbortController();
     abortRef.current = controller;
     const runId = ++runIdRef.current;
+    const history = active.messages
+      .slice(-8)
+      .map((m) => ({ role: m.role, content: m.content }));
+    const settings = live && byok ? { baseUrl: byok.baseUrl, model: byok.model, apiKey: byok.apiKey } : null;
 
     patchActive((s) => ({
       ...s,
@@ -153,18 +161,19 @@ export function Workbench() {
       ran: false,
     }));
 
-    try {
-      const result = await runWorkbenchTask(text, {
-        emit: (ev) => {
-          if (runIdRef.current === runId) applyEvent(ev);
-        },
-        signal: controller.signal,
-        approve: (req) =>
-          new Promise<boolean>((resolve) => {
-            approvalRef.current = resolve;
-            setPending(req);
-          }),
+    const emit = (ev: WbEvent) => {
+      if (runIdRef.current === runId) applyEvent(ev);
+    };
+    const approve = (req: ApprovalRequest) =>
+      new Promise<boolean>((resolve) => {
+        approvalRef.current = resolve;
+        setPending(req);
       });
+
+    try {
+      const result = settings
+        ? await runByokTask(text, { emit, signal: controller.signal, approve, history }, settings)
+        : await runWorkbenchTask(text, { emit, signal: controller.signal, approve });
       if (result.status === 'done' && runIdRef.current === runId) {
         patchActive((s) => ({ ...s, ran: true, phase: 'done' }));
         try {
@@ -255,7 +264,9 @@ export function Workbench() {
           </div>
         </div>
         <div className="wb-top-meta">
-          <span className="wb-mode">内置演示引擎 · 无需 API Key</span>
+          <span className={`wb-mode ${live ? 'is-byok' : ''}`} data-testid="wb-mode">
+            {live && byok ? `BYOK · ${byok.model}` : '内置演示引擎 · 无需 API Key'}
+          </span>
           <span className={`wb-status is-${active.phase}`}>
             <span className="wb-status-dot" aria-hidden="true" />
             {PHASE_LABEL[active.phase]}
@@ -295,9 +306,13 @@ export function Workbench() {
           <div className="wb-messages" ref={chatRef} aria-live="polite">
             {active.messages.length === 0 && !pending && (
               <div className="wb-welcome">
-                <div className="wb-welcome-kicker">小黑喵 Agent 工作台</div>
+                <div className="wb-welcome-kicker">{live && byok ? `小黑喵 Agent 工作台 · BYOK 真实模型` : '小黑喵 Agent 工作台'}</div>
                 <h3>一个会调工具、先确认再写入、全程留痕的 Agent 应用</h3>
-                <p>选一个任务，看看它如何思考、调用工具、在写入前停下来等你确认，并把每一步写进右侧运行轨迹。</p>
+                <p>
+                  {live && byok
+                    ? `当前由你的模型 ${byok.model} 驱动：请求从浏览器直连你填写的接口，密钥不经过本站。它会自己决定调用哪些工具，在写入前停下来等你确认，并把每一步写进右侧运行轨迹。`
+                    : '选一个任务，看看它如何思考、调用工具、在写入前停下来等你确认，并把每一步写进右侧运行轨迹。'}
+                </p>
                 <div className="wb-quick">
                   {QUICK_PROMPTS.map((q) => (
                     <button key={q.text} type="button" className="wb-quick-btn" onClick={() => send(q.text)}>
@@ -416,7 +431,11 @@ export function Workbench() {
               </div>
               <div className="wb-budget-foot">
                 <span>轮次 {active.usage.turn}</span>
-                <span>估算成本 ${active.usage.cost.toFixed(4)}</span>
+                <span>
+                  {live && active.usage.costKnown === false
+                    ? '费用以服务商账单为准'
+                    : `估算成本 $${active.usage.cost.toFixed(4)}`}
+                </span>
               </div>
             </div>
           </div>

@@ -1,5 +1,6 @@
 // End-to-end check with system Chrome/Edge: navigation, all 54 labs, mobile layout, screenshots.
 import fs from 'node:fs';
+import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
@@ -24,7 +25,110 @@ const STORAGE_KEY = 'xiaoheimiao-agent-class:progress:v2';
 const TOTAL_CHAPTERS = 20;
 const TOTAL_LABS = 54;
 
+// Local OpenAI-compatible mock used only when BASE_URL points to a local preview
+// (HTTPS pages cannot call http://127.0.0.1). Lets E2E verify the full BYOK path
+// without any real API key: streaming, tool calls, approval, usage and CORS.
+function startMockModel() {
+  const requests = [];
+  const server = http.createServer((req, res) => {
+    const cors = {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Headers': 'content-type, authorization',
+      'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    };
+    if (req.method === 'OPTIONS') {
+      res.writeHead(204, cors);
+      res.end();
+      return;
+    }
+    let raw = '';
+    req.on('data', (c) => {
+      raw += c;
+    });
+    req.on('end', () => {
+      try {
+        if ((req.headers.authorization || '') !== 'Bearer test-key-local') {
+          res.writeHead(401, { ...cors, 'Content-Type': 'application/json; charset=utf-8' });
+          res.end(JSON.stringify({ error: { message: 'Incorrect API key provided: the key you passed is invalid.' } }));
+          return;
+        }
+        const body = JSON.parse(raw || '{}');
+        requests.push({
+          auth: req.headers.authorization || '',
+          stream: Boolean(body.stream),
+          model: body.model,
+          toolCount: (body.tools || []).length,
+        });
+        const messages = Array.isArray(body.messages) ? body.messages : [];
+        const toolMsgs = messages.filter((m) => m.role === 'tool');
+        const lastUser = [...messages].reverse().find((m) => m.role === 'user');
+        const userText = lastUser ? String(lastUser.content || '') : '';
+        let content = '';
+        let toolCall = null;
+        const usage = { prompt_tokens: 120, completion_tokens: 18, total_tokens: 138 };
+        if (toolMsgs.length === 0) {
+          const m = userText.match(/[A-Za-z]-\d{3,}/);
+          const orderId = m ? m[0].toUpperCase() : 'A-1042';
+          toolCall = { name: 'lookup_order', args: { orderId } };
+        } else if (toolMsgs.length === 1) {
+          const order = JSON.parse(toolMsgs[0].content);
+          toolCall = { name: 'check_policy', args: { category: order.category, days: order.days } };
+        } else if (toolMsgs.length === 2) {
+          const order = JSON.parse(toolMsgs[0].content);
+          toolCall = { name: 'create_refund', args: { orderId: order.orderId, amount: order.amount, reason: '七天无理由' } };
+        } else {
+          const contents = toolMsgs.map((m) => m.content);
+          const refund = [...contents].reverse().find((c) => c.includes('refundId'));
+          if (refund) {
+            const r = JSON.parse(refund);
+            content = `已为订单 ${r.orderId} 创建退款单（单号 ${r.refundId}，金额 ${r.amount} 元）。审核通过后预计 3 个工作日内原路退回，请留意短信通知。`;
+          } else if (contents.some((c) => c.includes('未产生任何写入'))) {
+            content = '已取消退款申请，没有创建任何退款单，订单 A-1042 保持「已签收」状态。';
+          } else {
+            content = '暂时无法办理退款，请核对订单信息。';
+          }
+        }
+        const callId = `call_mock_${toolMsgs.length + 1}`;
+        if (body.stream) {
+          res.writeHead(200, { ...cors, 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-cache' });
+          const send = (obj) => res.write(`data: ${JSON.stringify(obj)}\n\n`);
+          if (toolCall) {
+            send({ choices: [{ delta: { role: 'assistant', tool_calls: [{ index: 0, id: callId, type: 'function', function: { name: toolCall.name, arguments: '' } }] } }] });
+            const argsStr = JSON.stringify(toolCall.args);
+            const mid = Math.ceil(argsStr.length / 2);
+            send({ choices: [{ delta: { tool_calls: [{ index: 0, function: { arguments: argsStr.slice(0, mid) } }] } }] });
+            send({ choices: [{ delta: { tool_calls: [{ index: 0, function: { arguments: argsStr.slice(mid) } }] } }] });
+            send({ choices: [{ delta: {}, finish_reason: 'tool_calls' }] });
+          } else {
+            const mid = Math.ceil(content.length / 2);
+            send({ choices: [{ delta: { content: content.slice(0, mid) } }] });
+            send({ choices: [{ delta: { content: content.slice(mid) } }] });
+            send({ choices: [{ delta: {}, finish_reason: 'stop' }] });
+          }
+          send({ choices: [], usage });
+          res.write('data: [DONE]\n\n');
+          res.end();
+        } else {
+          const message = { role: 'assistant', content: content || null };
+          if (toolCall) {
+            message.tool_calls = [{ id: callId, type: 'function', function: { name: toolCall.name, arguments: JSON.stringify(toolCall.args) } }];
+          }
+          res.writeHead(200, { ...cors, 'Content-Type': 'application/json; charset=utf-8' });
+          res.end(JSON.stringify({ id: 'mock', choices: [{ message, finish_reason: toolCall ? 'tool_calls' : 'stop' }], usage }));
+        }
+      } catch (err) {
+        res.writeHead(500, cors);
+        res.end(JSON.stringify({ error: { message: String(err && err.message ? err.message : err) } }));
+      }
+    });
+  });
+  return new Promise((resolve) => {
+    server.listen(0, '127.0.0.1', () => resolve({ server, port: server.address().port, requests }));
+  });
+}
+
 const errors = [];
+let expectAuthError = false;
 let failed = 0;
 const check = (ok, label, detail = '') => {
   if (ok) console.log(`PASS  ${label}`);
@@ -38,7 +142,10 @@ const browser = await chromium.launch({ executablePath: CHROME, headless: true }
 const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
 const page = await context.newPage();
 page.on('console', (msg) => {
-  if (msg.type() === 'error') errors.push(`console: ${msg.text()}`);
+  if (msg.type() !== 'error') return;
+  // The BYOK wrong-key test intentionally triggers a 401 response; Chrome logs it as a console error.
+  if (expectAuthError && msg.text().includes('401')) return;
+  errors.push(`console: ${msg.text()}`);
 });
 page.on('pageerror', (err) => errors.push(`pageerror: ${err.message}`));
 
@@ -194,6 +301,41 @@ await page.evaluate(() => document.getElementById('code-examples')?.scrollIntoVi
 await page.waitForTimeout(350);
 await page.screenshot({ path: path.join(shots, 'chapter-05-examples-1440.png') });
 
+// Online dual-stack execution: Python (Pyodide in browser) + JavaScript in chapter 1, async Python in chapter 4
+await page.evaluate(() => {
+  window.location.hash = '#/chapter/1';
+});
+await page.waitForFunction(() => document.querySelector('.chapter-big-num')?.textContent?.trim() === '01');
+await page.waitForSelector('#code-examples .ce-card--python .ce-run');
+await page.evaluate(() => document.getElementById('code-examples')?.scrollIntoView({ block: 'start' }));
+const pyCard = page.locator('.ce-card--python');
+const jsCard = page.locator('.ce-card--javascript');
+await pyCard.locator('.ce-run').click();
+await pyCard.locator('.ce-output-hint.is-pass').waitFor({ timeout: 160000 });
+const pyOut1 = await pyCard.locator('.ce-output pre').first().innerText();
+check(pyOut1.trim().length > 20, 'chapter 1: Python example runs online in the browser (Pyodide)', pyOut1.split('\n')[0]);
+check((await pyCard.locator('.ce-output-hint').innerText()).includes('与参考输出一致'), 'chapter 1: Python run output matches the verified reference');
+await jsCard.locator('.ce-run').click();
+await jsCard.locator('.ce-output-hint.is-pass').waitFor({ timeout: 20000 });
+check((await jsCard.locator('.ce-output-hint').innerText()).includes('与参考输出一致'), 'chapter 1: JavaScript example runs online and matches the verified reference');
+await page.waitForTimeout(300);
+await page.screenshot({ path: path.join(shots, 'chapter-01-examples-run-1440.png') });
+
+await page.evaluate(() => {
+  window.location.hash = '#/chapter/4';
+});
+await page.waitForFunction(() => document.querySelector('.chapter-big-num')?.textContent?.trim() === '04');
+await page.waitForSelector('#code-examples .ce-card--python .ce-run');
+const pyCard4 = page.locator('.ce-card--python');
+await pyCard4.locator('.ce-run').click();
+await pyCard4.locator('.ce-output-hint.is-pass').waitFor({ timeout: 40000 });
+const pyOut4 = await pyCard4.locator('.ce-output pre').first().innerText();
+check(
+  pyOut4.includes('lookup_order=delivered') && pyOut4.includes('check_policy eligible=true'),
+  'chapter 4: Python asyncio example runs online (Pyodide) and matches reference',
+  pyOut4.replace(/\s+/g, ' ').slice(0, 90)
+);
+
 // Screenshots: client comparison chapter + gallery + lab
 await page.evaluate(() => {
   window.location.hash = '#/chapter/18';
@@ -291,6 +433,18 @@ check((await page.locator('.ms-card').count()) === 20, 'studio lists 20 mileston
 check((await page.locator('.ms-card.is-done').count()) === 0, 'milestones start locked after progress reset');
 check((await page.locator('.wb-policy-panel li').count()) === 5, 'workbench lists 5 tools with policies');
 check((await page.locator('.wb-trace-empty').count()) === 1, 'workbench trace starts empty');
+check(
+  (await page.locator('.byok').count()) === 1 && (await page.locator('.byok-field').count()) === 4,
+  'studio has BYOK settings panel with provider, base URL, model and key fields'
+);
+check(
+  (await page.locator('.studio-stacks .stack-card').count()) === 2 && (await page.locator('.studio-route li').count()) === 4,
+  'studio explains Python and JavaScript stacks with a 4-step route'
+);
+check(
+  (await page.locator('.cap').count()) === 1 && (await page.locator('.cap-tab').count()) === 2,
+  'studio has dual-stack capstone workspace'
+);
 await page.screenshot({ path: path.join(shots, 'studio-1440.png') });
 await page.screenshot({ path: path.join(shots, 'studio-1440-full.png'), fullPage: true });
 
@@ -347,6 +501,155 @@ await page.waitForSelector('.wb-achievement', { timeout: 12000 });
 await page.waitForTimeout(250);
 const chatKb = await page.locator('.wb-messages').innerText();
 check(chatKb.includes('《退款规则》') && chatKb.includes('7 个工作日内原路退回'), 'KB prompt cites the refund-time policy');
+
+// 5) Capstone: Python & JavaScript kernels run offline in the browser and produce identical output
+const cap = page.locator('.cap');
+await cap.scrollIntoViewIfNeeded();
+check(await cap.locator('.cap-run-live').isDisabled(), 'capstone live run is disabled before BYOK is configured');
+await cap.locator('.cap-run-offline').click();
+await cap.locator('.cap-status.is-pass').waitFor({ timeout: 160000 });
+const capPyOut = await cap.locator('.cap-console pre').innerText();
+check(
+  capPyOut.includes('[mode] 离线自测') &&
+    capPyOut.includes('[approval] create_refund') &&
+    capPyOut.includes('[final] 已为订单 A-1042 创建退款单') &&
+    capPyOut.includes('[usage] turns=4 tokens=1024'),
+  'capstone Python kernel passes offline self-test in the browser',
+  capPyOut.split('\n').slice(-2).join(' | ')
+);
+await page.waitForTimeout(300);
+await page.screenshot({ path: path.join(shots, 'studio-capstone-python-1440.png') });
+await cap.locator('.cap-tab--javascript').click();
+await cap.locator('.cap-run-offline').click();
+await cap.locator('.cap-status.is-pass').waitFor({ timeout: 20000 });
+const capJsOut = await cap.locator('.cap-console pre').innerText();
+check(capJsOut === capPyOut, 'capstone JavaScript kernel output is identical to Python');
+await page.waitForTimeout(250);
+await page.screenshot({ path: path.join(shots, 'studio-capstone-js-1440.png') });
+
+// 6) BYOK against a local mock endpoint (local preview only: HTTPS pages cannot call http://127.0.0.1)
+if (/^http:\/\/(localhost|127\.0\.0\.1)/.test(BASE)) {
+  const mock = await startMockModel();
+  const baseUrl = `http://127.0.0.1:${mock.port}/v1`;
+  const byok = page.locator('.byok');
+  await byok.scrollIntoViewIfNeeded();
+  await page.locator('.byok-switch').click();
+  await byok.locator('select').selectOption('custom');
+  const fields = byok.locator('.byok-field input');
+  await fields.nth(0).fill(baseUrl);
+  await fields.nth(1).fill('mock-agent');
+  await fields.nth(2).fill('wrong-key-test');
+  await page.waitForTimeout(300);
+
+  // wrong key -> clear error in chat + trace, no approval, status becomes error
+  const wb = page.locator('.wb');
+  await wb.scrollIntoViewIfNeeded();
+  expectAuthError = true;
+  await wb.locator('.wb-new').click();
+  await page.waitForTimeout(200);
+  await wb.locator('.wb-quick-btn').first().click();
+  await wb.locator('.wb-status.is-error').waitFor({ timeout: 15000 });
+  await page.waitForTimeout(300);
+  expectAuthError = false;
+  const wrongKeyChat = await wb.locator('.wb-messages').innerText();
+  check(
+    wrongKeyChat.includes('调用模型失败') && wrongKeyChat.includes('401') && wrongKeyChat.includes('API Key 无效或已过期') && (await wb.locator('.wb-approval').count()) === 0,
+    'BYOK workbench: invalid key surfaces a clear 401 error without executing tools',
+    wrongKeyChat.replace(/\s+/g, ' ').slice(-110)
+  );
+  await page.waitForTimeout(250);
+  await page.screenshot({ path: path.join(shots, 'studio-byok-error-1440.png') });
+
+  await fields.nth(2).fill('test-key-local');
+  await page.waitForTimeout(300);
+  check((await byok.locator('.byok-status').innerText()).includes('已启用'), 'BYOK settings accept base URL, model and key');
+  check((await page.locator('.wb-mode').innerText()).includes('BYOK · mock-agent'), 'workbench switches to BYOK real-model mode');
+  const storedByok = await page.evaluate(() => JSON.parse(localStorage.getItem('xiaoheimiao-byok-v1') || '{}'));
+  check(
+    storedByok.apiKey === 'test-key-local' && storedByok.baseUrl === baseUrl && storedByok.enabled === true,
+    'BYOK settings persist in browser localStorage only'
+  );
+  await page.screenshot({ path: path.join(shots, 'studio-byok-enabled-1440.png') });
+
+  await wb.locator('.wb-new').click();
+  await page.waitForTimeout(200);
+  await wb.locator('.wb-quick-btn').first().click();
+  await wb.locator('.wb-approval').waitFor({ timeout: 20000 });
+  await wb.locator('.wb-approval .btn-primary').click();
+  await wb.locator('.wb-achievement').waitFor({ timeout: 20000 });
+  await page.waitForTimeout(300);
+  const byokChat = await wb.locator('.wb-messages').innerText();
+  const byokTrace = (await wb.locator('.wb-trace-item').allInnerTexts()).join('\n');
+  check(
+    byokChat.includes('R-1042') && byokChat.includes('审核通过后预计 3 个工作日内原路退回'),
+    'BYOK workbench: real model loop calls tools, asks approval and reports refund R-1042'
+  );
+  check(
+    byokTrace.includes('BYOK 直连：mock-agent') && byokTrace.includes('第 1 轮：请求模型决策') && byokTrace.includes('用户已允许执行'),
+    'BYOK workbench: trace shows model turns and approval'
+  );
+  check(
+    (await wb.locator('.wb-budget-foot').innerText()).includes('费用以服务商账单为准'),
+    'BYOK workbench: unknown model pricing falls back to provider billing note'
+  );
+  check(
+    mock.requests.some((r) => r.auth === 'Bearer test-key-local' && r.model === 'mock-agent' && r.stream && r.toolCount === 5),
+    'BYOK workbench: browser sent streaming request with the user key to the configured endpoint'
+  );
+  check(mock.requests.filter((r) => r.stream).length >= 4, 'BYOK workbench: one streaming request per model turn', String(mock.requests.filter((r) => r.stream).length));
+  await page.screenshot({ path: path.join(shots, 'studio-byok-workbench-1440.png') });
+
+  // capstone Python live run (approval allowed)
+  await cap.scrollIntoViewIfNeeded();
+  await cap.locator('.cap-tab--python').click();
+  await page.waitForTimeout(150);
+  const beforeLive = mock.requests.length;
+  await cap.locator('.cap-run-live').click();
+  await cap.locator('.cap-status.is-pass').waitFor({ timeout: 60000 });
+  const capPyLive = await cap.locator('.cap-console pre').innerText();
+  check(
+    capPyLive.includes('[mode] BYOK mock-agent') && capPyLive.includes('[final] 已为订单 A-1042 创建退款单'),
+    'capstone Python kernel calls the real model with BYOK in the browser'
+  );
+  check(
+    mock.requests.length - beforeLive >= 4 && mock.requests.slice(beforeLive).every((r) => !r.stream && r.auth === 'Bearer test-key-local'),
+    'capstone Python BYOK: non-stream tool loop with the user key',
+    String(mock.requests.length - beforeLive)
+  );
+  await page.screenshot({ path: path.join(shots, 'studio-capstone-python-byok-1440.png') });
+
+  // capstone JavaScript live run with approval denied
+  await cap.locator('.cap-tab--javascript').click();
+  await cap.locator('.cap-check input').uncheck();
+  const beforeJs = mock.requests.length;
+  await cap.locator('.cap-run-live').click();
+  await cap.locator('.cap-status.is-pass').waitFor({ timeout: 30000 });
+  const capJsLive = await cap.locator('.cap-console pre').innerText();
+  check(
+    capJsLive.includes('[mode] BYOK mock-agent') && capJsLive.includes('→ 已拒绝') && capJsLive.includes('[final] 已取消退款申请'),
+    'capstone JavaScript kernel honors denied approval via BYOK'
+  );
+  check(mock.requests.length - beforeJs >= 4, 'capstone JavaScript BYOK: tool loop completed', String(mock.requests.length - beforeJs));
+
+  // clear key -> back to demo engine, key removed from storage
+  await byok.scrollIntoViewIfNeeded();
+  await byok.locator('.byok-clear').click();
+  await page.waitForTimeout(300);
+  const cleared = await page.evaluate(() => ({
+    local: localStorage.getItem('xiaoheimiao-byok-v1'),
+    session: sessionStorage.getItem('xiaoheimiao-byok-session-v1'),
+  }));
+  check(cleared.local === null && cleared.session === null, 'clearing the key removes it from browser storage');
+  check(
+    (await byok.locator('input[type="password"]').inputValue()) === '' &&
+      (await page.locator('.wb-mode').innerText()).includes('内置演示引擎'),
+    'after clearing, workbench falls back to the demo engine'
+  );
+  check(await cap.locator('.cap-run-live').isDisabled(), 'after clearing, capstone live run is disabled again');
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: path.join(shots, 'studio-clean-1440.png') });
+  await new Promise((resolve) => mock.server.close(resolve));
+}
 
 // Mobile
 const mobile = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
@@ -424,7 +727,14 @@ await mp.waitForSelector('.wb');
 await mp.waitForTimeout(450);
 const overflowStudio = await mp.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 check(overflowStudio <= 1, 'mobile studio has no horizontal overflow', `delta=${overflowStudio}`);
+check(
+  (await mp.locator('.byok').count()) === 1 && (await mp.locator('.cap').count()) === 1 && (await mp.locator('.studio-stacks .stack-card').count()) === 2,
+  'mobile studio shows BYOK panel, stack cards and capstone workspace'
+);
 await mp.screenshot({ path: path.join(shots, 'studio-390.png') });
+await mp.evaluate(() => document.querySelector('.cap')?.scrollIntoView({ block: 'start' }));
+await mp.waitForTimeout(350);
+await mp.screenshot({ path: path.join(shots, 'studio-capstone-390.png') });
 await mp.evaluate(() => document.getElementById('workbench')?.scrollIntoView({ block: 'start' }));
 await mp.waitForTimeout(350);
 await mp.screenshot({ path: path.join(shots, 'studio-workbench-390.png') });

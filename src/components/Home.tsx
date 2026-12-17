@@ -94,9 +94,10 @@ export function Home({ completed }: Props) {
             <span className="hero-title-accent">小课堂</span>
           </h1>
           <p className="hero-lead">
-            五个阶段、二十个章节、五十四道可运行代码题、四十份 Python + JavaScript 双语言实战。
+            五个阶段、二十个章节、五十四道可运行代码题、四十份可在浏览器里直接运行的 Python + JavaScript 双语言实战。
             从大模型如何工作开始，把单 Agent 讲透，再走到多智能体与 Harness 架构，最后对比
-            Claude Code、Codex、DSH 与 Antigravity 的客户端设计——每一章交付一个模块，学完就拼出一个能用的 Agent 工作台。
+            Claude Code、Codex、DSH 与 Antigravity 的客户端设计——每一章交付一个模块，接入你自己的模型 Key（BYOK），
+            从第 1 章到第 20 章拼出一个能用的 Agent 工作台。
           </p>
           <div className="hero-actions">
             <a className="btn btn-primary btn-lg" href={`#/chapter/${nextChapter.id}`}>
@@ -139,7 +140,7 @@ export function Home({ completed }: Props) {
           <h2 id="home-studio-title">边学边搭：一个小黑喵 Agent 工作台</h2>
           <p>
             二十个章节对应二十个可验收的里程碑。每学完一章，你就为工作台装上一个真实模块：工具分发、主循环、权限引擎、Trace、会话状态机……
-            全部拼装完成后，你会得到一个会调工具、写入前先请你确认、全程可审计的 Agent 应用。
+            用 Python 或 JavaScript 在线运行代码，再接入你自己的模型 Key（BYOK），从第 1 章一路搭到第 20 章，得到一个会调工具、写入前先请你确认、全程可审计的 Agent 应用。
           </p>
           <ul className="home-studio-points">
             <li>
@@ -148,11 +149,11 @@ export function Home({ completed }: Props) {
             </li>
             <li>
               <Icon name="code" size={15} />
-              <span>Python CLI 与浏览器 JS 双实现，仓库源码可本地运行</span>
+              <span>Python 与 JavaScript 两套代码栈在线运行，支持接入自己的模型 Key（BYOK）</span>
             </li>
             <li>
               <Icon name="circle-check" size={15} />
-              <span>里程碑随学习进度自动点亮，完成后解锁毕业证书</span>
+              <span>20 个章节里程碑随学习进度自动点亮，完成后解锁毕业证书</span>
             </li>
           </ul>
           <a className="btn btn-primary btn-lg" href="#/studio">

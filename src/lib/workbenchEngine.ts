@@ -1,4 +1,4 @@
-export type WbPhase = 'idle' | 'thinking' | 'streaming' | 'tool' | 'awaiting_permission' | 'done' | 'stopped';
+export type WbPhase = 'idle' | 'thinking' | 'streaming' | 'tool' | 'awaiting_permission' | 'done' | 'stopped' | 'error';
 
 export type TraceKind = 'plan' | 'assistant' | 'tool' | 'permission' | 'result' | 'final' | 'system';
 
@@ -14,6 +14,10 @@ export interface WbUsage {
   tokens: number;
   cost: number;
   turn: number;
+  promptTokens?: number;
+  completionTokens?: number;
+  /** 为 false 时表示所用模型没有内置单价，界面不展示估算成本 */
+  costKnown?: boolean;
 }
 
 export interface ApprovalRequest {
@@ -74,6 +78,221 @@ function perm(name: string): Omit<WbTrace, 'id'> {
     detail: `${name} · ${p.risk} · ${allow ? '自动允许' : '需要人工确认'}`,
     tone: allow ? 'ok' : 'ask',
   };
+}
+
+export const WORKBENCH_ORDERS: Record<
+  string,
+  { orderId: string; status: string; days: number; amount: number; category: string }
+> = {
+  'A-1042': { orderId: 'A-1042', status: 'delivered', days: 3, amount: 59, category: '数码' },
+  'B-2088': { orderId: 'B-2088', status: 'delivered', days: 12, amount: 299, category: '家电' },
+};
+
+/** 真实模型模式下提供给 Chat Completions 的工具声明（OpenAI tools 格式） */
+export const OPENAI_TOOLS = [
+  {
+    type: 'function',
+    function: {
+      name: 'lookup_order',
+      description: '按订单号查询订单状态、签收天数、实付金额与商品类目',
+      parameters: {
+        type: 'object',
+        properties: { orderId: { type: 'string', description: '订单号，例如 A-1042' } },
+        required: ['orderId'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'check_policy',
+      description: '核对退款政策：给定商品类目与签收天数，返回是否符合 7 天无理由退货',
+      parameters: {
+        type: 'object',
+        properties: {
+          category: { type: 'string', description: '商品类目，例如 数码' },
+          days: { type: 'number', description: '签收天数' },
+        },
+        required: ['category', 'days'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'search_kb',
+      description: '检索企业制度知识库（退款到账时间、发票、退货条件），返回条文与出处',
+      parameters: {
+        type: 'object',
+        properties: { query: { type: 'string', description: '用户的问题或关键词' } },
+        required: ['query'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'calculator',
+      description: '计算四则运算表达式，支持括号与小数，例如 (199 + 249) * 1.15',
+      parameters: {
+        type: 'object',
+        properties: { expression: { type: 'string', description: '只含数字、括号与 + - * / 的表达式' } },
+        required: ['expression'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'create_refund',
+      description: '为符合退货政策的订单创建退款单（生效写入，执行前必须经过用户确认）',
+      parameters: {
+        type: 'object',
+        properties: {
+          orderId: { type: 'string', description: '订单号' },
+          amount: { type: 'number', description: '退款金额（元）' },
+          reason: { type: 'string', description: '退款原因' },
+        },
+        required: ['orderId', 'amount', 'reason'],
+      },
+    },
+  },
+];
+
+export const REFUND_STATE: Record<string, Record<string, unknown>> = {};
+
+function calcExpression(expression: string): { ok: true; value: number } | { ok: false; error: string } {
+  const s = expression.replace(/×/g, '*').replace(/÷/g, '/');
+  let i = 0;
+  const peek = () => {
+    while (i < s.length && (s[i] === ' ' || s[i] === '\t')) i += 1;
+    return i < s.length ? s[i] : '';
+  };
+  const expr = (): number => {
+    let v = term();
+    for (;;) {
+      const ch = peek();
+      if (ch === '+' || ch === '-') {
+        i += 1;
+        const r = term();
+        v = ch === '+' ? v + r : v - r;
+      } else return v;
+    }
+  };
+  const term = (): number => {
+    let v = factor();
+    for (;;) {
+      const ch = peek();
+      if (ch === '*' || ch === '/') {
+        i += 1;
+        const r = factor();
+        if (ch === '*') v *= r;
+        else {
+          if (r === 0) throw new Error('除数不能为 0');
+          v /= r;
+        }
+      } else return v;
+    }
+  };
+  const factor = (): number => {
+    const ch = peek();
+    if (ch === '+' || ch === '-') {
+      i += 1;
+      const v = factor();
+      return ch === '-' ? -v : v;
+    }
+    if (ch === '(') {
+      i += 1;
+      const v = expr();
+      if (peek() !== ')') throw new Error('括号不匹配');
+      i += 1;
+      return v;
+    }
+    const start = i;
+    while (i < s.length && /[0-9.]/.test(s[i])) i += 1;
+    if (start === i) throw new Error('此处应为数字');
+    const n = Number(s.slice(start, i));
+    if (!Number.isFinite(n)) throw new Error('数字不合法');
+    return n;
+  };
+  try {
+    if (!s.trim()) throw new Error('表达式为空');
+    const v = expr();
+    if (peek() !== '') throw new Error('无法解析表达式');
+    if (!Number.isFinite(v)) throw new Error('结果不是有限数字');
+    return { ok: true, value: Math.round(v * 1e6) / 1e6 };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : String(err) };
+  }
+}
+
+const isNonEmptyString = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0;
+
+/**
+ * 校验参数并执行一个工具（不含权限判定与人工确认，调用方必须先完成权限裁决）。
+ * 返回的 observation 会写入 trace / 回传给模型。
+ */
+export function executeTool(
+  name: string,
+  args: Record<string, unknown>
+): { observation: Record<string, unknown>; isError: boolean } {
+  const fail = (error: string) => ({ observation: { ok: false, error } as Record<string, unknown>, isError: true });
+  switch (name) {
+    case 'lookup_order': {
+      if (!isNonEmptyString(args.orderId)) return fail('参数不合法：orderId 必须是非空字符串');
+      const order = WORKBENCH_ORDERS[args.orderId.trim().toUpperCase()];
+      if (!order) return fail(`订单 ${args.orderId} 不存在`);
+      return { observation: { ...order }, isError: false };
+    }
+    case 'check_policy': {
+      if (!isNonEmptyString(args.category)) return fail('参数不合法：category 必须是非空字符串');
+      if (typeof args.days !== 'number' || !Number.isFinite(args.days)) return fail('参数不合法：days 必须是数字');
+      return {
+        observation: { eligible: args.days <= 7, rule: '7 天无理由退货', windowDays: 7, category: args.category },
+        isError: false,
+      };
+    }
+    case 'search_kb': {
+      if (!isNonEmptyString(args.query)) return fail('参数不合法：query 必须是非空字符串');
+      const query = args.query;
+      let best: { hits: number; doc: (typeof KB)[number] } | null = null;
+      for (const doc of KB) {
+        const hits = doc.keywords.filter((kw) => query.includes(kw)).length;
+        if (hits > 0 && (!best || hits > best.hits)) best = { hits, doc };
+      }
+      if (!best) return { observation: { hits: 0 }, isError: false };
+      return { observation: { id: best.doc.id, source: best.doc.source, text: best.doc.text }, isError: false };
+    }
+    case 'calculator': {
+      if (!isNonEmptyString(args.expression)) return fail('参数不合法：expression 必须是非空字符串');
+      const r = calcExpression(args.expression);
+      if (!r.ok) return { observation: { ok: false, error: r.error }, isError: true };
+      return { observation: { ok: true, value: r.value, expression: args.expression }, isError: false };
+    }
+    case 'create_refund': {
+      if (!isNonEmptyString(args.orderId)) return fail('参数不合法：orderId 必须是非空字符串');
+      if (typeof args.amount !== 'number' || !Number.isFinite(args.amount) || args.amount <= 0) {
+        return fail('参数不合法：amount 必须是大于 0 的数字');
+      }
+      if (!isNonEmptyString(args.reason)) return fail('参数不合法：reason 必须是非空字符串');
+      const order = WORKBENCH_ORDERS[args.orderId.trim().toUpperCase()];
+      if (!order) return fail(`订单 ${args.orderId} 不存在，无法创建退款单`);
+      if (order.days > 7) return fail(`订单已签收 ${order.days} 天，超出 7 天无理由退货窗口`);
+      const refundId = `R-${order.orderId.split('-').pop()}`;
+      const record: Record<string, unknown> = {
+        refundId,
+        orderId: order.orderId,
+        amount: args.amount,
+        reason: args.reason,
+        status: 'created',
+        eta: '3 个工作日内原路退回',
+      };
+      REFUND_STATE[refundId] = record;
+      return { observation: { ...record }, isError: false };
+    }
+    default:
+      return fail(`未知工具 ${name}`);
+  }
 }
 
 const KB: Array<{ id: string; source: string; keywords: string[]; text: string }> = [

@@ -1,8 +1,8 @@
 # 小黑喵 Agent 开发小课堂
 
-一套以**代码题练习 + 项目实战**为核心的交互式 Agent 工程教程：**5 个阶段、20 个章节、54 道可运行代码题、40 份 Python × JavaScript 双语言实战（均附真实运行输出）、20 个典型案例、15 幅架构图、1 个可交互的 Agent 工作台与 1 个零依赖 Python CLI 项目**。
+一套以**代码题练习 + 项目实战**为核心的交互式 Agent 工程教程：**5 个阶段、20 个章节、54 道可运行代码题、40 份可在浏览器里直接编辑运行的 Python × JavaScript 双语言实战、20 个典型案例、15 幅架构图、1 个支持 BYOK 的可交互 Agent 工作台，以及 Python / JavaScript 两套在线运行的毕业内核**。
 
-从大模型如何工作讲起，把单 Agent 彻底讲明白，再进入多智能体、Harness 架构与客户端设计，横向对比 Claude Code、Codex、DSH 与 Antigravity，最后用综合实战与排错题冲刺大厂面试。每一章对应「项目工坊」里的一个里程碑，学完一章就为工作台装上一块真实模块。
+从大模型如何工作讲起，把单 Agent 彻底讲明白，再进入多智能体、Harness 架构与客户端设计，横向对比 Claude Code、Codex、DSH 与 Antigravity，最后用综合实战与排错题冲刺大厂面试。每一章对应「项目工坊」里的一个里程碑——用 Python 或 JavaScript 两套代码栈在线练习，接入你自己的模型 Key（BYOK），从第 1 章一路搭到第 20 章，得到完整可运行的 Agent 应用。
 
 **在线访问**：<https://alice-p197.github.io/xiaoheimiao-agent-class/>  
 **项目工坊（毕业项目）**：<https://alice-p197.github.io/xiaoheimiao-agent-class/#/studio>
@@ -41,8 +41,10 @@
 - **项目工坊：从零搭出一个小黑喵 Agent 工作台**（`#/studio`）：
   - 页面内直接运行的**工作台实时演示**（`Workbench.tsx` + `workbenchEngine.ts`）：三栏客户端界面，会话列表、流式对话、审批卡片、深色运行轨迹、工具权限表与 Token 预算。支持查订单、核对退款政策、计算金额与含税价、检索制度知识库；`create_refund` 命中 `ask` 策略时暂停并弹出确认卡，**允许**会生成退款单 `R-1042` 并写入 trace，**拒绝**则明确回答「未创建任何退款单」，`calculator`、`search_kb` 等只读工具自动执行。支持新建/切换会话、停止运行、拒绝后状态保持一致。
   - **20 个里程碑**：每章一个可验收的交付模块（模型适配器与预算器、结构化决策解析器、流式网关、工具注册表、Agent 主循环、上下文组装、幂等与裁剪、RAG、评测、Supervisor/Worker、状态图、MCP、预算与回放、运行时事件总线、权限引擎、Trace 与门禁、会话状态机、配置分层、命令面板、内核集成），完成章节后自动点亮；集齐 20 个里程碑解锁毕业证书。
-  - **Python CLI 项目**（`project/xiaohei_agent.py`，零第三方依赖）：与网页工作台同一架构的终端实现。`--demo` 无需网络与 API Key 即可完整走一遍「查询订单 → 核对政策 → 写入前确认 → 生成答复」并输出 trace、Token 与费用；`--deny` 验证拒绝时不产生任何写入；`--live` 接入任意 OpenAI 兼容模型（从环境变量读取 `OPENAI_API_KEY` / `OPENAI_BASE_URL` / `OPENAI_MODEL`），工具参数校验、权限分级、未知工具拒绝与异常观察交还模型均与网页版一致。附 `project/test_xiaohei_agent.py` 11 个离线用例与 `project/README.md` 20 步搭建路线。
-- **Python × JavaScript 双语言代码实战**：20 章每章一组同一算法的两种实现（`src/examples/chXX.py` 与 `.js`），共 40 份可运行示例，全部由 `scripts/verify-examples.mjs` 分别用真实 Python 与 Node 执行并比对输出，页面展示逐字真实的运行输出，并配「逐行看懂」与「工程落地」。每章还附「深度精讲」与全部 54 道题的精讲面板。
+  - **BYOK 模型接入**（Bring Your Own Key）：在工坊里选择服务商（OpenAI / DeepSeek / 自定义 OpenAI 兼容接口），填写 Base URL、模型与 API Key 并启用后，工作台改由**你的模型**驱动：浏览器直接向你的接口发起流式 Chat Completions 请求，模型自行决定调用 5 个工具，`create_refund` 仍然弹出确认卡，允许/拒绝、trace、Token 用量与（已知模型的）费用估算全部照常。密钥只保存在当前浏览器（可选 `localStorage` 记住或仅 `sessionStorage` 当前标签页有效），**不会上传到本站服务器**，也不写入 trace，可一键清除；401/404/429 与跨域失败都会给出明确提示。
+  - **毕业内核：Python 与 JavaScript 两套代码栈在线运行**（`capstone.py` / `capstone.js`，结构一一对应、离线输出完全一致）：单文件包含工具注册表、参数校验、`allow/ask` 权限策略、人工确认、Agent 主循环、离线脚本模型与 BYOK 直连。在页面里可以直接编辑、按 `Ctrl/⌘ + Enter` 或点按钮运行：「离线自测」不需要 Key；「用我的 Key 运行」时 Python 版通过 Pyodide 的 `pyfetch`、JavaScript 版通过沙箱内 `fetch`，直接用你填写的 Key 请求你的模型完成同样的任务（含拒绝写入分支）。
+  - **从第 1 章到第 20 章的一条完整路线**：20 个里程碑卡片 → 每章正文、代码实验与「双语言代码实战」→ 工坊路线图（准备模型 → 逐章学习 → 点亮里程碑 → 用两套代码栈跑通毕业内核）→ 毕业证书。本地 CLI 项目已按用户要求移除，所有练习与项目都可以在浏览器里完成。
+- **Python × JavaScript 双语言代码实战（可在线编辑运行）**：20 章每章一组同一算法的两种实现（`src/examples/chXX.py` 与 `.js`），共 40 份可运行示例，全部由 `scripts/verify-examples.mjs` 分别用真实 Python 与 Node 执行并比对输出。页面上的每张卡片都是 **CodeMirror 编辑器**（Python 语法高亮 + JavaScript 语法高亮），可以修改代码后点击「运行」：Python 由浏览器内的 **Pyodide** 运行时执行（首次运行从 CDN 加载约 10 MB，之后复用），JavaScript 在隔离沙箱中执行，运行结果与已验证的参考输出逐行比对并显示「与参考输出一致 / 输出与参考不同 / 运行出错」。每章还配「逐行看懂」「工程落地」「深度精讲」与全部 54 道题的精讲面板。
 - **实验输出不再留白**：代码题的「输出」标签页在没有 `console.log()` 时也会展示结构化的运行摘要与逐项断言详情（通过数、耗时、失败原因），而不是空的「暂无输出」。
 - **54 道可运行代码题，每题都配「题解精讲」**：题目说明、初始代码、运行、逐项断言（共 301 项检查）、提示、参考答案、重置确认之外，新增「精讲」面板：**解题思路、关键步骤、常见坑、面试延伸**四个部分，全部 54 题均已覆盖，帮助学习者理解「为什么这样写」而不是只对答案。
 - **每章「深度精讲」**：20 章各配一组**数字例 / 推演**（手算采样、SSE 切包、成本账、预算分配、检索打分、Pass@k、评审与断点恢复、路径权限判定、发布门禁、会话状态、参数解析、Diff 回溯、系统设计时间分配等）、**常见误区**（每条解释错误原因与正确做法）和 **3 道面试追问 + 参考答案**（共 60 组问答，可先思考再展开）。
@@ -53,18 +55,13 @@
 
 ## 本地运行
 
-需要 Node.js 20+（开发环境使用 Node 24）；运行 Python 项目与双语言示例校验需要 Python 3.10+（开发环境使用 Python 3.14）。
+需要 Node.js 20+（开发环境使用 Node 24）；运行双语言示例本地校验需要 Python 3.10+（开发环境使用 Python 3.14）。站点本身是纯前端静态文件；**在线运行 Python** 依赖浏览器首次运行从 `cdn.jsdelivr.net`（备用 `fastly.jsdelivr.net`）加载 Pyodide 0.28.3 运行时；**BYOK 真实模型**需要能访问你填写的模型接口并允许浏览器跨域（CORS）。
 
 ```powershell
 npm install
 npm run dev        # 本地开发
 npm run build      # 类型检查 + 生产构建到 dist/
 npm run preview    # 预览构建产物（默认 http://localhost:4173/）
-
-# 项目工坊的 Python CLI 版本（不需要安装任何依赖）
-python project/xiaohei_agent.py --demo            # 确定性演示
-python project/xiaohei_agent.py --demo --deny     # 模拟用户拒绝写入
-python project/xiaohei_agent.py --live --task "订单 A-1042 能退款吗？"   # 需设置 OPENAI_API_KEY
 ```
 
 ## 验证
@@ -73,17 +70,16 @@ python project/xiaohei_agent.py --live --task "订单 A-1042 能退款吗？"   
 # 1. 在 Node 中校验全部 54 道题：参考答案必须全过，初始代码必须失败（301 项断言）
 npm run verify:labs
 
-# 2. 用真实 python 与 node 分别运行 20 组双语言示例，比对两边输出并写入 src/data/exampleOutputs.json
+# 2. 用真实 python 与 node 分别运行 20 章双语言示例 + capstone 毕业内核，比对两边输出并写入 src/data/exampleOutputs.json
 npm run verify:examples
 
-# 3. Python CLI 项目离线自测（11 个用例）
-npm run verify:project
-
-# 4. 浏览器端到端检查（需先启动 npm run preview）
+# 3. 浏览器端到端检查（需先启动 npm run preview；本地预览时会自动启动一个本地 mock 模型接口测试 BYOK）
 node scripts/e2e.mjs   # 自动查找 Chrome/Edge，或设置 CHROME_PATH
 ```
 
-`scripts/e2e.mjs` 会检查首页与项目工坊横幅、全部 20 章、54 道题的「初始失败 → 应用答案 → 全部通过」、15 幅图与对比表渲染、每章双语言代码实战（Python + JavaScript 两张卡、真实非空输出、逐行看懂、工程落地）、每章深度精讲（数字例 + 误区 + 3 个追问）、题目精讲面板与代码题输出摘要、客户端截图加载与点击放大/ESC 关闭、项目工坊 20 个里程碑、工作台交互（退款审批允许/拒绝、会话隔离、金额计算、知识库检索、trace 与预算更新）、进度持久化、目录弹层（含代码实战与深度精讲）、重置进度、移动端布局与无障碍动效设置，并输出截图到 `screenshots/`（已忽略提交）。
+`scripts/e2e.mjs` 会检查首页与项目工坊横幅、全部 20 章、54 道题的「初始失败 → 应用答案 → 全部通过」、15 幅图与对比表渲染、每章双语言代码实战（Python + JavaScript 两张卡、真实非空输出、逐行看懂、工程落地）、**浏览器内真实运行**（第 1 章 Python 经 Pyodide 运行、JavaScript 沙箱运行，第 4 章 Python `asyncio` 运行，均与参考输出一致）、每章深度精讲（数字例 + 误区 + 3 个追问）、题目精讲面板与代码题输出摘要、客户端截图加载与点击放大/ESC 关闭、项目工坊 BYOK 设置面板、两套代码栈说明与 4 步路线、20 个里程碑、工作台演示交互（退款审批允许/拒绝、会话隔离、金额计算、知识库检索、trace 与预算更新）、**毕业内核**（Python 与 JavaScript 离线自测输出完全一致）、**BYOK 全链路**（本地预览时：错误 Key 返回 401 并在对话与 trace 中明确报错且不执行工具；正确 Key 时工作台走流式工具循环并弹出确认卡；Python 内核经 Pyodide 直连模型、JavaScript 内核在沙箱内直连模型并验证拒绝分支；清除密钥后回到演示引擎并从浏览器存储移除）、进度持久化、目录弹层、重置进度、移动端布局与无障碍动效设置，并输出截图到 `screenshots/`（已忽略提交）。
+
+> 说明：E2E 中的 BYOK 测试使用本地 mock 模型接口与假 Key `test-key-local`，不会联系任何真实模型服务；线上 HTTPS 页面无法请求 `http://127.0.0.1`，因此对线上站点运行时该段会自动跳过。真实服务商的流式/工具调用协议按 OpenAI Chat Completions 兼容格式实现；少数不识别 `stream_options` 的兼容服务会自动去掉该参数重试一次。
 
 ## 部署到 GitHub Pages
 
@@ -103,10 +99,12 @@ xiaoheimiao-agent-class/（本地目录：work/agent-dev-mastery）
 │  ├─ App.tsx                 路由、学习进度、弹窗、Toast
 │  ├─ components/
 │  │  ├─ Home.tsx             首页：Hero、项目工坊横幅、五阶段课程地图、典型应用
-│  │  ├─ Studio.tsx           项目工坊页（#/studio）：里程碑进度、工作台、Python CLI 指南
-│  │  ├─ Workbench.tsx        页面内实时 Agent 工作台（会话 / 对话 / 轨迹与预算三栏）
+│  │  ├─ Studio.tsx           项目工坊页（#/studio）：BYOK 设置、工作台、里程碑、两套代码栈路线、毕业内核
+│  │  ├─ ByokPanel.tsx        BYOK 模型接入面板（服务商 / Base URL / 模型 / API Key / 记住方式）
+│  │  ├─ Workbench.tsx        页面内实时 Agent 工作台（演示引擎 + BYOK 真实模型，会话 / 对话 / 轨迹与预算三栏）
+│  │  ├─ CapstoneLab.tsx      毕业内核工作区：Python / JavaScript 切换、离线自测、用我的 Key 运行
 │  │  ├─ ChapterView.tsx      章节页：头部、正文、双语言实战、深度精讲、要点、翻页
-│  │  ├─ CodeExamples.tsx     每章 Python × JavaScript 双语言代码与真实输出
+│  │  ├─ CodeExamples.tsx     每章 Python × JavaScript 可编辑代码卡：在线运行、输出比对、逐行看懂、工程落地
 │  │  ├─ Blocks.tsx           自定义 Markdown 块渲染（含表格）
 │  │  ├─ ClientGallery.tsx    第 18 章客户端截图画廊与大图查看
 │  │  ├─ DeepDive.tsx         每章「数字例 / 常见误区 / 面试追问」组件
@@ -128,22 +126,23 @@ xiaoheimiao-agent-class/（本地目录：work/agent-dev-mastery）
 │  │  ├─ chapters/ch01.md…    20 章正文
 │  │  └─ labs 语法见下方
 │  ├─ examples/ch01.py…       20 章双语言示例（每章 .py + .js，共 40 份）
+│  ├─ examples/capstone.py    毕业内核 · Python 代码栈（工具 / 权限 / 主循环 / 离线自测 / BYOK 直连）
+│  ├─ examples/capstone.js    毕业内核 · JavaScript 代码栈（与 Python 版结构对应、离线输出一致）
 │  ├─ labs/<lab-id>.js        54 个单文件题目
 │  ├─ lib/
-│  │  ├─ runner.ts            iframe 沙箱运行器
+│  │  ├─ runner.ts            iframe 沙箱运行器（支持 ctx 注入、可选网络、自定义超时）
+│  │  ├─ pyRunner.ts          浏览器内 Python 运行时：Worker + Pyodide 0.28.3（CDN，含备用源与超时回收）
+│  │  ├─ byok.ts              BYOK 配置存储、服务商预设、定价与流式 Chat Completions 客户端
+│  │  ├─ byokEngine.ts        BYOK 真实模型主循环（工具调用、审批、trace、用量）
 │  │  ├─ markdown.ts          章节 Markdown 解析器
-│  │  ├─ workbenchEngine.ts   工作台演示引擎（意图路由、工具、权限、trace、预算）
+│  │  ├─ workbenchEngine.ts   工作台演示引擎 + 共享工具实现 / 权限策略 / OpenAI 工具声明
 │  │  └─ highlight.ts         Prism 代码高亮（JS + Python）
 │  ├─ runner/runtime.js       沙箱内注入的 MockLLM / Agent
 │  └─ styles/                 tokens / base / layout / home / content / lab / studio
-├─ project/
-│  ├─ xiaohei_agent.py        零依赖 Python CLI：工具、权限确认、trace、演示/真实双模式
-│  ├─ test_xiaohei_agent.py   11 个离线自测用例
-│  └─ README.md               20 步搭建路线与架构说明
 ├─ scripts/
 │  ├─ verify-labs.mjs         Node 端题目校验
-│  ├─ verify-examples.mjs     运行 20 组 Python/JS 示例并比对输出
-│  └─ e2e.mjs                 浏览器端到端检查
+│  ├─ verify-examples.mjs     运行 20 章 Python/JS 示例 + capstone 并比对输出
+│  └─ e2e.mjs                 浏览器端到端检查（含本地 mock 模型接口的 BYOK 全链路）
 ├─ public/                    favicon、.nojekyll、clients/（10 张客户端官方截图）
 └─ docs/STATUS.md             项目交接
 ```
@@ -216,7 +215,9 @@ npm run verify:labs
 ## 说明
 
 - 正文中的框架、协议、论文与产品资料见各章「延伸阅读」；代码为教学目的做了最小化实现，侧重架构与工程约束，不替代生产级库。
-- 实验运行环境为 `sandbox="allow-scripts"` 的隔离 iframe，并附带限制网络的 CSP；模型由 `MockLLM` 脚本化模拟。
+- 代码实验与双语言 JavaScript 示例运行在 `sandbox="allow-scripts"` 的隔离 iframe 中，默认附带禁止网络的 CSP，模型由 `MockLLM` 脚本化模拟。只有「毕业内核」的 JavaScript 版在勾选真实模型运行时才允许该 iframe 发起网络请求（`connect-src *`），且请求只发往用户在 BYOK 设置里填写的 Base URL。
+- **BYOK 与密钥**：API Key 只保存在用户自己的浏览器存储中（勾选「记住」写入 `localStorage`，否则只写入 `sessionStorage`），由浏览器直接随请求发送到用户填写的模型接口；本站没有后端，也不会上传、记录或回显密钥；运行轨迹中只显示模型名与 Base URL，不包含 Key。点击「清除密钥」会立即从浏览器存储移除并回到内置演示引擎。
+- **在线 Python**：由 Pyodide 0.28.3 在独立的 Web Worker 中执行（首次从 jsDelivr 加载，失败时尝试 fastly 镜像），运行超时会销毁 Worker 并提示；Python 用户代码与 `capstone.py` 都在本地浏览器内执行，不会上传。
 - 第 18 章关于客户端的描述基于公开文档、开源仓库与社区资料整理，产品细节可能随版本变化，请以官方文档为准。
 - `public/clients/` 中的界面截图来自 Claude Code（code.claude.com）、Codex（github.com/openai/codex README）、DSH（deepseek.com/harness 与官方仓库文档）、Antigravity（antigravity.google/docs/overview）的公开页面，仅用于教学对比与架构分析，版权归各产品官方所有；如官方要求下架可替换为链接。
 - 界面文案遵循简洁的软件产品规范；教程正文与实验说明不受此限。
