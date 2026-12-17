@@ -16,7 +16,7 @@ interface ProgressState {
   drafts: Record<string, string>;
 }
 
-const STORAGE_KEY = 'agent-dev-mastery:progress:v1';
+const STORAGE_KEY = 'xiaoheimiao-agent-class:progress:v2';
 const EMPTY_PROGRESS: ProgressState = { completed: [], solved: [], drafts: {} };
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -87,8 +87,8 @@ export default function App() {
 
   useEffect(() => {
     document.title = chapter
-      ? `第 ${pad(chapter.id)} 章 · ${chapter.title} — Agent 开发：从入门到精通`
-      : 'Agent 开发：从入门到精通';
+      ? `第 ${pad(chapter.id)} 章 · ${chapter.title} — 小黑喵 Agent 开发小课堂`
+      : '小黑喵 Agent 开发小课堂';
     window.scrollTo({ top: 0, behavior: 'auto' });
     setMobileOpen(false);
     setActiveSection(chapter ? chapter.sections[0]?.id ?? '' : '');

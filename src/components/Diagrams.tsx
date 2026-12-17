@@ -621,7 +621,157 @@ function CapstoneArchitecture() {
   );
 }
 
+/* ---------- 11. LLM Pipeline ---------- */
+function LlmPipeline() {
+  const id = 'llm-pipeline';
+  return (
+    <Frame id={id} w={760} h={284} title="大模型一次 Token 预测的流水线：文本、Token、Transformer、Logits、采样与下一个 Token">
+      <rect x={20} y={18} width={720} height={36} rx={10} fill={P.ink} />
+      <text x={36} y={41} fontSize={12.5} fill="#F6F8F4" fontWeight={600}>
+        一次 Token 预测
+      </text>
+      <text x={152} y={41} fontSize={11.5} fill="#A8BDD3">
+        模型每一步只做一件事：根据当前上下文，给词表上的每个 Token 打分并选出一个
+      </text>
+
+      <Box x={20} y={84} w={108} h={64} title="文本输入" sub="messages" />
+      <Box x={152} y={84} w={112} h={64} title="Token 序列" sub="ids: [15496, 995]" tone="cobalt" />
+      <Box x={288} y={84} w={150} h={64} title="Transformer" sub="注意力 · 前馈 · KV Cache" tone="cobalt" />
+      <Box x={462} y={84} w={116} h={64} title="Logits" sub="词表上的分数" tone="amber" />
+      <Box x={602} y={84} w={138} h={64} title="采样" sub="温度 · Top-k · Top-p" tone="amber" />
+
+      <Arrow mk={id} d="M130 116 H 148" />
+      <Arrow mk={id} d="M266 116 H 284" />
+      <Arrow mk={id} d="M440 116 H 458" />
+      <Arrow mk={id} d="M580 116 H 598" />
+
+      <Arrow mk={id} d="M671 148 V 206 H 208 V 154" tone="cobalt" dashed label="生成下一个 Token，拼回序列继续预测" lx={438} ly={196} />
+      <text x={380} y={252} textAnchor="middle" fontSize={11.5} fill="#5D6C7B">
+        循环直到生成停止符或达到最大输出长度；上下文里的全部内容都会参与每一步预测
+      </text>
+    </Frame>
+  );
+}
+
+/* ---------- 12. Context Budget ---------- */
+function ContextBudget() {
+  const id = 'context-budget';
+  return (
+    <Frame id={id} w={760} h={322} title="上下文预算分配：固定锚点、高价值证据、记忆与最近历史">
+      <rect x={20} y={18} width={720} height={36} rx={10} fill={P.ink} />
+      <text x={36} y={41} fontSize={12.5} fill="#F6F8F4" fontWeight={600}>
+        上下文窗口 = 有限预算
+      </text>
+      <text x={190} y={41} fontSize={11.5} fill="#A8BDD3">
+        先放固定锚点，再按价值装入；超出预算时最先省略低价值与较旧的内容
+      </text>
+
+      <g>
+        <rect x={24} y={74} width={110} height={36} rx={8} fill={P.ink} />
+        <text x={79} y={97} textAnchor="middle" fontSize={11.5} fill="#F6F8F4">系统规则</text>
+        <rect x={134} y={74} width={100} height={36} rx={8} fill={P.cobalt} />
+        <text x={184} y={97} textAnchor="middle" fontSize={11.5} fill="#FFFFFF">当前任务</text>
+        <rect x={234} y={74} width={240} height={36} rx={8} fill={TONES.amber.fill} stroke={TONES.amber.stroke} strokeWidth={1.2} />
+        <text x={354} y={97} textAnchor="middle" fontSize={11.5} fill={TONES.amber.title}>证据（按 score 降序）</text>
+        <rect x={474} y={74} width={100} height={36} rx={8} fill={TONES.mint.fill} stroke={TONES.mint.stroke} strokeWidth={1.2} />
+        <text x={524} y={97} textAnchor="middle" fontSize={11.5} fill={TONES.mint.title}>记忆</text>
+        <rect x={574} y={74} width={100} height={36} rx={8} fill="#FFFFFF" stroke="#A9B8C6" strokeWidth={1.2} />
+        <text x={624} y={97} textAnchor="middle" fontSize={11.5} fill={P.ink}>最近历史</text>
+        <rect x={674} y={74} width={62} height={36} rx={8} fill="none" stroke="#A9B8C6" strokeWidth={1.2} strokeDasharray="4 4" />
+        <text x={705} y={97} textAnchor="middle" fontSize={11} fill="#7D8B96">余量</text>
+      </g>
+
+      <Tag x={24} y={140} w={132} h={34} text="P0 · 永远保留" tone="ink" />
+      <Box x={172} y={136} w={200} h={42} title="system 规则" sub="行为边界与输出契约" />
+      <Box x={388} y={136} w={200} h={42} title="当前任务" sub="最后一条 user / 原始目标" />
+
+      <Tag x={24} y={200} w={132} h={34} text="P1 · 按价值整条装入" tone="amber" />
+      <Box x={172} y={196} w={236} h={42} title="证据 · 记忆" sub="高分证据优先；整条放不下就跳过" tone="amber" />
+      <text x={424} y={222} fontSize={11.5} fill="#5D6C7B">
+        放不下的证据记入 omitted，供评测分析
+      </text>
+
+      <Tag x={24} y={260} w={132} h={34} text="P2 · 从新到旧" tone="cobalt" />
+      <Box x={172} y={256} w={256} h={42} title="最近历史" sub="从最新往旧装入，输出保持时间顺序" tone="cobalt" />
+      <text x={444} y={282} fontSize={11.5} fill="#5D6C7B">
+        超预算时先丢较旧的历史，再截短摘要
+      </text>
+    </Frame>
+  );
+}
+
+/* ---------- 13. MCP Topology ---------- */
+function McpTopology() {
+  const id = 'mcp-topology';
+  return (
+    <Frame id={id} w={760} h={344} title="MCP 的 Host、Client 与 Server 结构">
+      <rect x={20} y={20} width={450} height={304} rx={14} fill="#FFFFFF" stroke="#CDD6DF" strokeWidth={1.4} />
+      <text x={38} y={46} fontSize={13.5} fontWeight={650} fill={P.ink}>
+        Host 应用（例如编码客户端）
+      </text>
+      <Box x={44} y={58} w={402} h={44} title="模型与授权策略" sub="决定暴露哪些 Server、写操作是否确认" />
+      <Box x={44} y={112} w={178} h={48} title="Client A" sub="一一对应 · 握手 · 权限确认" tone="cobalt" />
+      <Box x={44} y={186} w={178} h={48} title="Client B" sub="一一对应 · 握手 · 权限确认" tone="cobalt" />
+      <text x={38} y={292} fontSize={11} fill="#5D6C7B">Host 是信任边界：凭据留在 Host，不进入提示词</text>
+
+      <Box x={520} y={98} w={220} h={76} title="MCP Server A" sub="本地进程 · stdio" tone="amber" />
+      <text x={630} y={167} textAnchor="middle" fontSize={10.5} fill={TONES.amber.sub}>tools: search · read_file</text>
+      <Box x={520} y={176} w={220} h={76} title="MCP Server B" sub="远程服务 · Streamable HTTP" tone="mint" />
+      <text x={630} y={245} textAnchor="middle" fontSize={10.5} fill={TONES.mint.sub}>tools: create_issue · resources</text>
+
+      <Arrow mk={id} d="M222 136 H 514" label="JSON-RPC 2.0" lx={368} ly={126} />
+      <Arrow mk={id} d="M222 214 H 514" label="JSON-RPC 2.0" lx={368} ly={204} />
+    </Frame>
+  );
+}
+
+/* ---------- 14. Turn Lifecycle ---------- */
+function TurnLifecycle() {
+  const id = 'turn-lifecycle';
+  return (
+    <Frame id={id} w={760} h={352} title="一次 Turn 的生命周期状态机">
+      <Box x={24} y={146} w={96} h={52} title="idle" sub="等待输入" tone="ink" />
+      <Box x={168} y={146} w={124} h={52} title="thinking" sub="模型推理" tone="cobalt" />
+      <Box x={336} y={52} w={180} h={52} title="awaiting_permission" sub="等待用户确认" tone="amber" />
+      <Box x={336} y={222} w={180} h={52} title="executing" sub="工具执行中" tone="amber" />
+      <Box x={588} y={146} w={124} h={52} title="done" sub="最终回答" tone="mint" />
+
+      <Arrow mk={id} d="M120 172 H 164" label="START" lx={142} ly={163} />
+      <Arrow mk={id} d="M282 146 C 310 112, 320 94, 334 84" tone="amber" label="需确认" lx={292} ly={108} />
+      <Arrow mk={id} d="M282 198 C 310 232, 320 250, 334 258" tone="amber" label="无需确认" lx={206} ly={236} />
+      <Arrow mk={id} d="M426 104 V 218" tone="mint" label="APPROVE" lx={438} ly={164} anchor="start" />
+      <Arrow mk={id} d="M372 52 V 26 H 214 V 142" tone="amber" dashed label="DENY" lx={292} ly={44} />
+      <Arrow mk={id} d="M336 248 C 300 248, 268 232, 250 202" tone="cobalt" label="TOOLS_DONE · turn + 1" lx={248} ly={222} anchor="end" />
+      <Arrow mk={id} d="M292 172 H 584" tone="mint" label="FINAL" lx={530} ly={163} />
+
+      <text x={24} y={322} fontSize={11} fill="#5D6C7B">终态只能通过 RESET 离开</text>
+      <Box x={300} y={300} w={200} h={38} title="CANCEL → cancelled" tone="coral" />
+      <Box x={516} y={300} w={180} h={38} title="ERROR → failed" tone="coral" />
+    </Frame>
+  );
+}
+
+/* ---------- 15. Client Architecture ---------- */
+function ClientArchitecture() {
+  const id = 'client-arch';
+  return (
+    <Frame id={id} w={760} h={434} title="Agent 客户端六层架构：界面、会话、客户端核心、Harness、模型网关与工具系统">
+      <Lane y={18} h={54} label="界面层" sub="用户看到与操作的一切" items={['CLI / TUI', 'IDE 面板', '桌面应用', 'Web / 云端']} />
+      <Lane y={82} h={60} label="会话层" sub="持久化与恢复" items={['会话列表', '消息与草稿', '分支与恢复', '本地存储']} tone="cobalt" />
+      <Lane y={152} h={60} label="客户端核心" sub="状态机与交互" items={['会话 Reducer', '流式缓冲', '命令面板', '审批卡片', 'Diff 视图']} tone="amber" />
+      <Lane y={222} h={66} label="Harness 层" sub="第 14–16 章" items={['Turn 循环', '上下文管理', '工具运行时', '权限 / 沙箱', 'Hooks']} tone="mint" />
+      <Lane y={298} h={58} label="模型网关" sub="多提供商适配" items={['流式 SSE', '重试 / 路由', 'Token 计费', '缓存']} />
+      <Lane y={366} h={52} label="工具与系统" sub="真实环境" items={['文件系统', 'Shell', '浏览器', 'MCP Server', 'Git']} tone="ink" />
+    </Frame>
+  );
+}
+
 const DIAGRAMS: Record<string, { title: string; render: () => ReactNode }> = {
+  'llm-pipeline': { title: '大模型 Token 预测流水线', render: () => <LlmPipeline /> },
+  'context-budget': { title: '上下文预算分配', render: () => <ContextBudget /> },
+  'mcp-topology': { title: 'MCP Host / Client / Server 结构', render: () => <McpTopology /> },
+  'turn-lifecycle': { title: 'Turn 生命周期状态机', render: () => <TurnLifecycle /> },
+  'client-architecture': { title: 'Agent 客户端六层架构', render: () => <ClientArchitecture /> },
   'agent-loop': { title: 'Agent 最小闭环', render: () => <AgentLoop /> },
   'tool-pipeline': { title: '工具调用链路', render: () => <ToolPipeline /> },
   'react-vs-plan': { title: 'ReAct 与 Plan-and-Execute 对比', render: () => <ReactVsPlan /> },

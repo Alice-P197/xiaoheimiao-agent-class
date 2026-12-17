@@ -115,6 +115,31 @@ export function Blocks({ blocks, chapterId, drafts, solvedLabs, onDraftChange, o
                 </dl>
               </aside>
             );
+          case 'table':
+            return (
+              <div key={index} className="table-wrap" tabIndex={0} role="region" aria-label="对比表格">
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      {block.headers.map((h, i) => (
+                        <th key={i} scope="col">
+                          {renderInline(h)}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {block.rows.map((row, r) => (
+                      <tr key={r}>
+                        {block.headers.map((_, c) => (
+                          <td key={c}>{renderInline(row[c] ?? '')}</td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            );
           case 'diagram':
             return <Diagram key={index} name={block.name} caption={block.caption} />;
           case 'lab': {

@@ -8,7 +8,8 @@ export type Block =
   | { type: 'callout'; tone: CalloutTone; title: string; paragraphs: string[] }
   | { type: 'lab'; labId: string }
   | { type: 'diagram'; name: string; caption?: string }
-  | { type: 'case'; title: string; items: { label: string; text: string }[] };
+  | { type: 'case'; title: string; items: { label: string; text: string }[] }
+  | { type: 'table'; headers: string[]; rows: string[][] };
 
 export interface Section {
   id: string;
@@ -147,6 +148,29 @@ export function parseChapter(markdown: string): Section[] {
       continue;
     }
 
+    // Pipe table
+    if (line.trim().startsWith('|')) {
+      const rawRows: string[] = [];
+      while (i < lines.length && lines[i].trim().startsWith('|')) {
+        rawRows.push(lines[i].trim());
+        i += 1;
+      }
+      const splitRow = (row: string) =>
+        row
+          .replace(/^\|/, '')
+          .replace(/\|$/, '')
+          .split('|')
+          .map((cell) => cell.trim());
+      if (rawRows.length >= 2 && /^\|?\s*:?-{2,}/.test(rawRows[1])) {
+        ensureSection().blocks.push({
+          type: 'table',
+          headers: splitRow(rawRows[0]),
+          rows: rawRows.slice(2).map(splitRow),
+        });
+      }
+      continue;
+    }
+
     // Lists
     if (RE_UL.test(line) || RE_OL.test(line)) {
       const ordered = RE_OL.test(line);
@@ -171,6 +195,7 @@ export function parseChapter(markdown: string): Section[] {
         next.startsWith('### ') ||
         next.startsWith('```') ||
         next.startsWith(':::') ||
+        next.trim().startsWith('|') ||
         /^>/.test(next) ||
         RE_UL.test(next) ||
         RE_OL.test(next)

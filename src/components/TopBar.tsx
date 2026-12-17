@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { ChapterMeta } from '../data/course';
+import { CHAPTERS, type ChapterMeta } from '../data/course';
 import { Icon } from './Icon';
 
 interface Props {
@@ -115,14 +115,14 @@ export function TopBar({
           </div>
         )}
 
-        <div className="topbar-progress" aria-label={`已完成 ${completedCount} / 10 章`}>
+        <div className="topbar-progress" aria-label={`已完成 ${completedCount} / ${CHAPTERS.length} 章`}>
           <span className="tp-label">已完成</span>
           <span className="tp-num">
             {completedCount}
-            <span> / 10</span>
+            <span> / {CHAPTERS.length}</span>
           </span>
           <span className="tp-bar" aria-hidden="true">
-            <span style={{ width: `${(completedCount / 10) * 100}%` }} />
+            <span style={{ width: `${(completedCount / CHAPTERS.length) * 100}%` }} />
           </span>
         </div>
       </div>

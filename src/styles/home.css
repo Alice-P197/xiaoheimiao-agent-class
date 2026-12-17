@@ -66,14 +66,20 @@
 .hero-title {
   margin: 0 0 24px;
   font-family: var(--font-serif);
-  font-size: clamp(52px, 5.4vw, 82px);
+  font-size: clamp(46px, 4.9vw, 74px);
   font-weight: 700;
-  line-height: 1.08;
+  line-height: 1.1;
   letter-spacing: -0.035em;
   color: var(--ink);
 }
 
-.hero-title span {
+.hero-title .hero-title-cat {
+  display: block;
+  color: var(--ink);
+}
+
+.hero-title .hero-title-accent {
+  display: block;
   color: var(--cobalt);
 }
 
@@ -518,6 +524,14 @@
   color: var(--mint-deep);
 }
 
+.phase--coral .phase-ordinal {
+  color: var(--coral-deep);
+}
+
+.phase--violet .phase-ordinal {
+  color: var(--violet-deep);
+}
+
 .phase-kicker {
   margin-bottom: 6px;
   color: var(--muted);
@@ -827,7 +841,7 @@
   }
 
   .hero-title {
-    font-size: clamp(46px, 8.4vw, 72px);
+    font-size: clamp(44px, 7.6vw, 66px);
   }
 
   .hero-visual {
@@ -875,7 +889,7 @@
   }
 
   .hero-title {
-    font-size: clamp(42px, 12vw, 58px);
+    font-size: clamp(40px, 11vw, 54px);
     margin-bottom: 18px;
   }
 

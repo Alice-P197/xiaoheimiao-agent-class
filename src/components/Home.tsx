@@ -4,7 +4,6 @@ import {
   TOTAL_LABS,
   chaptersInPart,
   labCountForChapter,
-  type PartId,
 } from '../data/course';
 import { HeroLoop } from './HeroLoop';
 import { Icon } from './Icon';
@@ -13,48 +12,54 @@ interface Props {
   completed: Set<number>;
 }
 
-const PART_KIND: Record<PartId, string> = {
-  foundation: '单智能体',
-  multi: '多智能体',
-  harness: 'Harness',
-};
-
 const CASES = [
   {
     chapter: 1,
-    kind: '单智能体',
-    title: '电商退款助手',
-    desc: '订单查询、政策核对与退款写入：把只读自动化，把写操作留给确认。',
-  },
-  {
-    chapter: 3,
-    kind: '工具运行时',
-    title: '差旅预订助手',
-    desc: '搜索类工具自动执行，预订类工具带幂等键、价格明细与人工确认。',
+    kind: '大模型基础',
+    title: '客服机器人为什么记错政策',
+    desc: '幻觉不是靠更强的模型解决的，而是靠上下文、检索与边界设计。',
   },
   {
     chapter: 5,
-    kind: '记忆与 RAG',
-    title: '企业制度问答',
-    desc: '按部门、版本与生效日期过滤，答案必须由传入证据支撑。',
-  },
-  {
-    chapter: 7,
-    kind: '多智能体',
-    title: '竞品调研小组',
-    desc: 'Supervisor 拆解与汇总，Worker 隔离上下文并行检索证据。',
+    kind: '单智能体',
+    title: '电商退款助手',
+    desc: '读取自动执行，写入保留确认：把循环、工具与权限装进一个可靠闭环。',
   },
   {
     chapter: 8,
-    kind: '状态图',
-    title: '深度研究报告生成',
-    desc: '并行检索、事实核查、修订循环与检查点恢复组成可审计的图。',
+    kind: '记忆与 RAG',
+    title: '企业制度问答',
+    desc: '按部门、版本与生效日期过滤，并核查每个引用是否真的支撑结论。',
   },
   {
-    chapter: 9,
+    chapter: 10,
+    kind: '多智能体',
+    title: '竞品调研小组',
+    desc: 'Supervisor 拆解与汇总，Worker 隔离上下文并行检索并合并冲突证据。',
+  },
+  {
+    chapter: 11,
+    kind: '状态图',
+    title: '深度研究报告生成',
+    desc: '并行检索、事实核查、修订循环与检查点恢复组成可审计的状态图。',
+  },
+  {
+    chapter: 14,
     kind: 'Harness',
     title: '代码修复 Harness',
     desc: '探索子智能体、权限规则、临时工作区沙箱与钩子协作完成修复。',
+  },
+  {
+    chapter: 18,
+    kind: '客户端设计',
+    title: '四大客户端对比与选型',
+    desc: 'Claude Code、Codex、DSH 与 Antigravity：四条路线与各自的权衡。',
+  },
+  {
+    chapter: 20,
+    kind: '面试冲刺',
+    title: '60 分钟系统设计面试',
+    desc: '从需求澄清到架构、可靠性、安全、评测与权衡的完整答题框架。',
   },
 ];
 
@@ -81,15 +86,17 @@ export function Home({ completed }: Props) {
         <div className="hero-copy">
           <div className="hero-kicker">
             <span className="hero-kicker-mark" aria-hidden="true" />
-            交互式工程教程
+            交互式工程教程 · 从零基础到大厂面试
           </div>
           <h1 className="hero-title">
+            <span className="hero-title-cat">小黑喵</span>
             Agent 开发
-            <br />
-            <span>从入门到精通</span>
+            <span className="hero-title-accent">小课堂</span>
           </h1>
           <p className="hero-lead">
-            十个章节，一条从单智能体、多智能体到 Harness 架构的完整路线。每个概念都落在可运行的代码上，每个典型场景都拆到架构与权衡。
+            五个阶段、二十个章节、五十四道可运行代码题。从大模型如何工作开始，把单 Agent
+            讲透，再走到多智能体、Harness 架构，最后对比 Claude Code、Codex、DSH 与
+            Antigravity 的客户端设计，带你真正从入门到精通。
           </p>
           <div className="hero-actions">
             <a className="btn btn-primary btn-lg" href={`#/chapter/${nextChapter.id}`}>
@@ -107,11 +114,11 @@ export function Home({ completed }: Props) {
               <dd>{CHAPTERS.length}</dd>
             </div>
             <div>
-              <dt>代码实验</dt>
+              <dt>代码题</dt>
               <dd>{TOTAL_LABS}</dd>
             </div>
             <div>
-              <dt>典型应用</dt>
+              <dt>典型案例</dt>
               <dd>{CASE_COUNT}</dd>
             </div>
             <div>
@@ -129,7 +136,7 @@ export function Home({ completed }: Props) {
       <section className="syllabus" id="syllabus" aria-labelledby="syllabus-title">
         <header className="section-head">
           <h2 id="syllabus-title">课程地图</h2>
-          <p>三个阶段，十个章节：从跑通第一个循环，到把一个受治理的 Agent 系统发布上线。</p>
+          <p>五个阶段，二十个章节：从大模型原理出发，一路走到客户端设计与面试冲刺。</p>
         </header>
 
         <div className="phases">
@@ -164,8 +171,7 @@ export function Home({ completed }: Props) {
                         </span>
                         <span className="chapter-row-meta">
                           <span>{ch.minutes} 分钟</span>
-                          <span>{labs} 个实验</span>
-                          <span>{PART_KIND[ch.part]}</span>
+                          <span>{labs} 道代码题</span>
                         </span>
                         <span className="chapter-row-status">
                           {done ? (
@@ -190,7 +196,7 @@ export function Home({ completed }: Props) {
       <section className="home-cases" aria-labelledby="cases-title">
         <header className="section-head">
           <h2 id="cases-title">典型应用场景</h2>
-          <p>六个业务切面，看懂不同阶段的架构选择与背后的权衡。</p>
+          <p>每章一个真实业务切面，从单智能体到客户端选型，看懂架构选择背后的权衡。</p>
         </header>
         <div className="case-links">
           {CASES.map((c) => (

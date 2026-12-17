@@ -16,10 +16,17 @@ export function BrandMark({ size = 34 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden="true" className="brand-mark">
       <rect width="40" height="40" rx="10" fill="#0B1B2B" />
-      <path d="M10.5 21.5a9.5 9.5 0 0 1 16.6-6.3" fill="none" stroke="#F6F8F4" strokeWidth="2.8" strokeLinecap="round" />
-      <path d="M29.5 19a9.5 9.5 0 0 1-16.6 6.3" fill="none" stroke="#5B84FF" strokeWidth="2.8" strokeLinecap="round" />
-      <path d="M27 9.5v6h-6" fill="none" stroke="#F6F8F4" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx="10.5" cy="25.5" r="2.7" fill="#F4A61A" />
+      <path
+        d="M11.5 17.5 L10 9.5 L17 13.6 H23 L30 9.5 L28.5 17.5 V26.5 A4.5 4.5 0 0 1 24 31 H16 A4.5 4.5 0 0 1 11.5 26.5 Z"
+        fill="none"
+        stroke="#F6F8F4"
+        strokeWidth="2.4"
+        strokeLinejoin="round"
+        strokeLinecap="round"
+      />
+      <circle cx="16.4" cy="22.4" r="2.1" fill="#F4A61A" />
+      <circle cx="23.6" cy="22.4" r="2.1" fill="#5B84FF" />
+      <path d="M20 18.5 V 15.5" fill="none" stroke="#F6F8F4" strokeWidth="1.8" strokeLinecap="round" strokeDasharray="1.5 2.4" />
     </svg>
   );
 }
@@ -31,11 +38,11 @@ export function Sidebar({ open, view, chapterId, completed, onClose, onResetRequ
   return (
     <aside className={`sidebar ${open ? 'is-open' : ''}`} aria-label="课程导航">
       <div className="sidebar-brand-row">
-        <a href="#/" className="brand" onClick={onClose} aria-label="Agent 工程 · 返回课程总览">
+        <a href="#/" className="brand" onClick={onClose} aria-label="小黑喵 Agent 开发小课堂 · 返回课程总览">
           <BrandMark />
           <span className="brand-text">
-            <span className="brand-name">Agent 工程</span>
-            <span className="brand-sub">从单智能体到 Harness</span>
+            <span className="brand-name">小黑喵</span>
+            <span className="brand-sub">Agent 开发小课堂</span>
           </span>
         </a>
         <button type="button" className="icon-btn sidebar-close" onClick={onClose} aria-label="关闭导航" data-tip="关闭">
@@ -110,11 +117,15 @@ export function Sidebar({ open, view, chapterId, completed, onClose, onResetRequ
 
       <div className="sidebar-foot">
         <div className="side-path" aria-hidden="true">
+          <span>大模型</span>
+          <span className="side-path-line" />
           <span>单智能体</span>
           <span className="side-path-line" />
           <span>多智能体</span>
           <span className="side-path-line" />
           <span>Harness</span>
+          <span className="side-path-line" />
+          <span>客户端</span>
         </div>
       </div>
     </aside>

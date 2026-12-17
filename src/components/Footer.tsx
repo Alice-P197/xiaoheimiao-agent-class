@@ -5,7 +5,9 @@ import { BrandMark } from './Sidebar';
 const RESOURCES = [
   { label: 'Building effective agents', url: 'https://www.anthropic.com/engineering/building-effective-agents' },
   { label: 'Model Context Protocol', url: 'https://modelcontextprotocol.io/docs/getting-started/intro' },
-  { label: 'Claude Agent SDK', url: 'https://docs.claude.com/en/api/agent-sdk/overview' },
+  { label: 'Claude Code Docs', url: 'https://docs.claude.com/en/docs/claude-code/overview' },
+  { label: 'DeepSeek Harness Docs', url: 'https://deepseek-harness.github.io/deepseek-harness/' },
+  { label: 'Google Antigravity Docs', url: 'https://antigravity.google/docs/overview' },
   { label: 'OWASP LLM Top 10', url: 'https://genai.owasp.org/llm-top-10/' },
 ];
 
@@ -22,9 +24,9 @@ export function Footer() {
           <div className="footer-brand">
             <div className="footer-brand-row">
               <BrandMark size={30} />
-              <span>Agent 开发：从入门到精通</span>
+              <span>小黑喵 Agent 开发小课堂</span>
             </div>
-            <p>十个章节，从单智能体、多智能体到 Harness 架构。</p>
+            <p>五个阶段、二十个章节、五十四道代码题：从大模型到单智能体、多智能体、Harness 与客户端设计。</p>
           </div>
 
           <div className="footer-col footer-chapters">
@@ -57,7 +59,7 @@ export function Footer() {
         </div>
 
         <div className="footer-bottom">
-          <span>© 2026 Agent 工程 · 交互式教程</span>
+          <span>© 2026 小黑喵 Agent 开发小课堂</span>
           <button type="button" className="footer-top-btn" onClick={toTop}>
             <Icon name="arrow-up" size={14} />
             返回顶部

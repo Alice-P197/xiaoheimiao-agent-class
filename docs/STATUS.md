@@ -1,4 +1,4 @@
-# STATUS · agent-dev-mastery
+# STATUS · 小黑喵 Agent 开发小课堂（xiaoheimiao-agent-class）
 
 **最后更新**：2026-12-17 ｜ **更新者**：Claude Code
 
@@ -8,32 +8,31 @@
 
 | 智能体 | 分支 / worktree | 负责模块 / 任务 | 状态 | 更新时间 |
 |---|---|---|---|---|
-| Claude Code | `main`（仓库真身 `C:\Users\Fischer\work\agent-dev-mastery`） | 全站设计、十章内容、11 个实验、图与样式、部署 | 已完成 | 12-17 |
+| Claude Code | `main`（本地真身 `C:\Users\Fischer\work\agent-dev-mastery`） | 全站设计、20 章内容、54 道代码题、15 幅图、部署 | 已完成 | 12-17 |
 
 - 状态：`进行中` / `待接手` / `已完成` / `阻塞`。
 
 ## 二、做到哪了（当前进度）
 
 - **已完成**：
-  - React 19 + Vite + TypeScript 单页教程站，Hash 路由（`#/`、`#/chapter/:id`），相对路径构建，适配 GitHub Pages 子路径。
-  - 首页（Hero + 可步进 trace 演示、三阶段课程地图、典型应用）+ 10 个章节页（学习目标、正文、代码块、提示框、典型案例、架构图、交互实验、本章要点、延伸阅读、完成与翻页）。
-  - 11 个可运行代码实验（`src/labs/lab-*`）：编辑器（CodeMirror 6）、运行（隔离 iframe 沙箱）、断言检查、控制台、提示、参考答案、重置确认；学习进度 / 草稿存 `localStorage`。
-  - 10 幅内联 SVG 架构图；9 个典型案例。
-  - 验证脚本：`npm run verify:labs`（Node）与 `scripts/e2e.mjs`（Edge/Chrome 无头），全部通过。
-  - 部署：GitHub 仓库 `Alice-P197/agent-dev-mastery`，`gh-pages` 分支发布到 <https://alice-p197.github.io/agent-dev-mastery/>。
+  - 品牌与课程升级为「小黑喵 Agent 开发小课堂」：5 个阶段（大模型基础 / 单智能体 / 多智能体 / Harness 架构 / 客户端设计与面试）、20 个章节、54 道可运行代码题、20 个典型案例、15 幅内联 SVG 架构图，以及对比表格渲染。
+  - 54 道题全部采用单文件 `src/labs/<id>.js`（`// @starter` / `// @solution` / `// @tests`），Node 校验共 301 项断言；浏览器 E2E 覆盖 54 道题「初始失败 → 答案全部通过」。
+  - 第 18 章横向对比 Claude Code、Codex、DSH、Antigravity 的客户端设计（基于截至 2026 年公开资料，已在正文注明时效）。
+  - 学习进度 storage key 升级为 `xiaoheimiao-agent-class:progress:v2`，旧进度不迁移。
+  - 部署：GitHub 仓库 `Alice-P197/xiaoheimiao-agent-class`（由 `agent-dev-mastery` 重命名），`gh-pages` 分支发布到 <https://alice-p197.github.io/xiaoheimiao-agent-class/>。
 - **进行中**：无。
-- **未开始**：可选后续：更多章节测验题、英文版、学习证书导出。
+- **未开始**：可选后续：英文版、章节小测、错题本导出、题目难度自适应。
 
 ## 三、如何接手（下一个智能体照着做）
 
-1. 入口：先读 `README.md`（结构、脚本、扩展方式）和本文件；内容在 `src/data/chapters/`，实验在 `src/labs/`，样式在 `src/styles/`。
-2. 改内容：按 README「编写新章节」的自定义 Markdown 语法改 `chXX.md`；改实验需同时维护 `starter.js`、`solution.js`、`tests.js` 并跑 `npm run verify:labs`。
-3. 验证：`npm run build` → 启动 `npm run preview -- --port 4173 --strictPort` → `node scripts/e2e.mjs`（自动查找 Chrome/Edge，或设置 `CHROME_PATH`）。
-4. 发布：`npm run deploy`（构建并推送 `gh-pages` 分支）。若 Pages 未构建，检查仓库 Settings → Pages 是否指向 `gh-pages` 根目录。
+1. 入口：先读 `README.md`（结构、脚本、题目与章节扩展方式）和本文件；内容在 `src/data/chapters/`，元数据在 `src/data/course.ts` 与 `src/data/labs.ts`，题目在 `src/labs/*.js`，样式在 `src/styles/`。
+2. 改题目：编辑 `src/labs/<id>.js` 的三段内容，保持 starter 至少一个检查失败，然后跑 `npm run verify:labs`。
+3. 验证：`npm run build` → `npm run preview -- --port 4173 --strictPort` → `node scripts/e2e.mjs`（自动查找 Chrome/Edge，或设置 `CHROME_PATH`）。
+4. 发布：`npm run deploy`（构建并推送 `gh-pages` 分支）。GitHub Pages 应指向 `gh-pages` 根目录且已包含 `.nojekyll`。
 
 ## 四、阻塞 / 待人工确认
 
-- 无。需要人工确认的只有可选项：是否要绑定自定义域名、是否补英文版。
+- 无。可选人工确认：是否绑定自定义域名；第 18 章产品资料是否随最新官方文档更新。
 
 ## 五、构建与运行命令
 
@@ -50,11 +49,12 @@ npm run deploy
 
 ## 六、最近改动（只记关键 3~5 条，细节看 git log）
 
-- 初版上线：10 章、11 个实验、10 幅图、9 个案例完成，E2E 30 项检查全部通过。
-- 修复：实验沙箱 CSP 增加 `'unsafe-eval'`（仅限隔离 iframe）并补充 `assert/assertEqual`；案例标题、实验简介的样式优先级修正。
-- 部署：创建公开仓库 `Alice-P197/agent-dev-mastery`，推送 `main` 与 `gh-pages`，开启 GitHub Pages。
+- 从 10 章 / 11 实验升级为 20 章 / 54 题 / 5 阶段，品牌更名为「小黑喵 Agent 开发小课堂」。
+- 新增 43 道题并迁移旧题到单文件格式；新增 5 幅架构图、Markdown 管道表格、对比表样式。
+- 新增第 17–20 章客户端架构、四大客户端对比（Claude Code / Codex / DSH / Antigravity）、客户端工程与面试冲刺内容。
+- 修复首版遗留的样式优先级问题，E2E 全程通过；仓库重命名为 `xiaoheimiao-agent-class` 并重新发布。
 
 ## 七、上次交接
 
 - 从：Claude Code → 给：后续接手者，时间：2026-12-17
-- 交接内容：站点已上线，内容与实验均可按 README 扩展；改动后务必跑 `verify:labs` 与 `e2e.mjs` 再 `npm run deploy`。
+- 交接内容：新课程已上线；改动后务必跑 `npm run verify:labs` 与 `node scripts/e2e.mjs` 再 `npm run deploy`。第 18 章产品细节更新时请同步修改 `ch18.md` 与 `course.ts` 中的延伸阅读链接。

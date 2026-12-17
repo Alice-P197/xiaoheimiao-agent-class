@@ -139,7 +139,7 @@
 
 .side-progress-track {
   display: flex;
-  gap: 4px;
+  gap: 3px;
   margin-top: 11px;
 }
 
@@ -202,6 +202,16 @@
 .nav-part-ord--mint {
   color: #84dcc9;
   background: rgba(14, 138, 114, 0.24);
+}
+
+.nav-part-ord--coral {
+  color: #ffb0a6;
+  background: rgba(200, 67, 58, 0.24);
+}
+
+.nav-part-ord--violet {
+  color: #c9b8ff;
+  background: rgba(106, 76, 232, 0.28);
 }
 
 .nav-part-name {
@@ -292,8 +302,8 @@
 .side-path {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 10.5px;
+  gap: 5px;
+  font-size: 9.5px;
   color: #7089a0;
   white-space: nowrap;
 }

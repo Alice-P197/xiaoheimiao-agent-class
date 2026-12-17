@@ -1,9 +1,9 @@
 {
-  "name": "agent-dev-mastery",
+  "name": "xiaoheimiao-agent-class",
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "Agent 开发：从入门到精通 — 十个章节的交互式代码教程，从单智能体、多智能体到 Harness 架构。",
+  "description": "小黑喵 Agent 开发小课堂 — 5 个阶段、20 章、54 道可运行代码题的交互式 Agent 工程教程",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
