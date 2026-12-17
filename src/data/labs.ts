@@ -1,3 +1,5 @@
+import { LAB_GUIDES, type LabGuide } from './labGuides';
+
 export type LabDifficulty = '基础' | '进阶' | '挑战';
 
 export interface LabMeta {
@@ -10,6 +12,7 @@ export interface LabMeta {
   brief: string;
   goals: string[];
   hints: string[];
+  guide: LabGuide;
   starter: string;
   solution: string;
   tests: string;
@@ -44,7 +47,7 @@ for (const [filePath, raw] of Object.entries(labModules)) {
   if (id) sources[id] = splitLabSource(raw);
 }
 
-type LabSeed = Omit<LabMeta, 'starter' | 'solution' | 'tests' | 'order'>;
+type LabSeed = Omit<LabMeta, 'starter' | 'solution' | 'tests' | 'order' | 'guide'>;
 
 const seeds: LabSeed[] = [
   // ---------- 第 1 章 大模型如何工作 ----------
@@ -612,6 +615,12 @@ const seeds: LabSeed[] = [
 export const LABS: LabMeta[] = seeds.map((seed, index) => ({
   ...seed,
   order: String(index + 1).padStart(2, '0'),
+  guide: LAB_GUIDES[seed.id] ?? {
+    approach: '先阅读初始代码中的注释与检查项，再动手实现。',
+    steps: [],
+    pitfalls: [],
+    interview: '',
+  },
   starter: sources[seed.id]?.starter ?? '// starter missing\n',
   solution: sources[seed.id]?.solution ?? '// solution missing\n',
   tests: sources[seed.id]?.tests ?? '',

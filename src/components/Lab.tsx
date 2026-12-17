@@ -21,6 +21,7 @@ export function Lab({ lab, initialCode, solved, onDraftChange, onSolved }: Props
   const [running, setRunning] = useState(false);
   const [tab, setTab] = useState<Tab>('checks');
   const [showHint, setShowHint] = useState(false);
+  const [showGuide, setShowGuide] = useState(false);
   const [confirm, setConfirm] = useState<Confirm>(null);
   const [usingSolution, setUsingSolution] = useState(false);
   const runningRef = useRef(false);
@@ -110,6 +111,16 @@ export function Lab({ lab, initialCode, solved, onDraftChange, onSolved }: Props
         <div className="lab-tools">
           <button
             type="button"
+            className={`tool-btn ${showGuide ? 'is-active' : ''}`}
+            onClick={() => setShowGuide((v) => !v)}
+            aria-expanded={showGuide}
+            data-tip="题解精讲与面试延伸"
+          >
+            <Icon name="book" size={15} />
+            <span>精讲</span>
+          </button>
+          <button
+            type="button"
             className={`tool-btn ${showHint ? 'is-active' : ''}`}
             onClick={() => setShowHint((v) => !v)}
             aria-expanded={showHint}
@@ -150,6 +161,47 @@ export function Lab({ lab, initialCode, solved, onDraftChange, onSolved }: Props
               <li key={hint}>{hint}</li>
             ))}
           </ol>
+        </div>
+      )}
+
+      {showGuide && (
+        <div className="lab-guide">
+          <div className="lab-guide-title">
+            <Icon name="book" size={14} />
+            题解精讲
+          </div>
+          <div className="lab-guide-grid">
+            <div className="lg-block lg-approach">
+              <h4>解题思路</h4>
+              <p>{lab.guide.approach}</p>
+            </div>
+            {lab.guide.steps.length > 0 && (
+              <div className="lg-block">
+                <h4>关键步骤</h4>
+                <ol>
+                  {lab.guide.steps.map((s) => (
+                    <li key={s}>{s}</li>
+                  ))}
+                </ol>
+              </div>
+            )}
+            {lab.guide.pitfalls.length > 0 && (
+              <div className="lg-block">
+                <h4>常见坑</h4>
+                <ul>
+                  {lab.guide.pitfalls.map((p) => (
+                    <li key={p}>{p}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {lab.guide.interview && (
+              <div className="lg-block lg-interview">
+                <h4>面试延伸</h4>
+                <p>{lab.guide.interview}</p>
+              </div>
+            )}
+          </div>
         </div>
       )}
 

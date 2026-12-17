@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { Block } from '../lib/markdown';
 import { LAB_BY_ID } from '../data/labs';
+import { ClientGallery } from './ClientGallery';
 import { CodeBlock } from './CodeBlock';
 import { Diagram } from './Diagrams';
 import { Icon } from './Icon';
@@ -140,6 +141,8 @@ export function Blocks({ blocks, chapterId, drafts, solvedLabs, onDraftChange, o
                 </table>
               </div>
             );
+          case 'gallery':
+            return <ClientGallery key={index} />;
           case 'diagram':
             return <Diagram key={index} name={block.name} caption={block.caption} />;
           case 'lab': {

@@ -67,7 +67,13 @@ export default function App() {
   const completedSet = useMemo(() => new Set(progress.completed), [progress.completed]);
   const solvedSet = useMemo(() => new Set(progress.solved), [progress.solved]);
   const tocSections = useMemo(
-    () => (chapter ? chapter.sections.map((s) => ({ id: s.id, title: s.title })) : []),
+    () =>
+      chapter
+        ? [
+            ...chapter.sections.map((s) => ({ id: s.id, title: s.title })),
+            { id: 'deepdive', title: '深度精讲与面试追问' },
+          ]
+        : [],
     [chapter]
   );
 
@@ -120,7 +126,7 @@ export default function App() {
 
   useEffect(() => {
     if (!chapter) return;
-    const ids = chapter.sections.map((s) => s.id);
+    const ids = [...chapter.sections.map((s) => s.id), 'deepdive'];
     const update = () => {
       let current = ids[0] ?? '';
       for (const id of ids) {

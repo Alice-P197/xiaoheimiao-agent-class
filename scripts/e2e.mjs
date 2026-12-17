@@ -70,7 +70,9 @@ await page.screenshot({ path: path.join(shots, 'chapter-01-1440.png') });
 let totalDiagrams = 0;
 let totalTables = 0;
 let totalSections = 0;
+let totalDeepDives = 0;
 const labResults = [];
+let guideChecked = false;
 for (let id = 1; id <= TOTAL_CHAPTERS; id += 1) {
   await page.evaluate((chapterId) => {
     window.location.hash = `#/chapter/${chapterId}`;
@@ -87,6 +89,13 @@ for (let id = 1; id <= TOTAL_CHAPTERS; id += 1) {
   check(diagrams === diagramSvgs, `chapter ${id}: every diagram renders`, `${diagramSvgs}/${diagrams}`);
   totalTables += await page.locator('.data-table').count();
   totalSections += await page.locator('.chapter-section').count();
+  const dd = page.locator('#deepdive');
+  if ((await dd.count()) === 1) {
+    const qaCount = await dd.locator('.dd-qa-item').count();
+    const pitfallCount = await dd.locator('.dd-pitfalls li').count();
+    const workedCount = await dd.locator('.dd-worked li').count();
+    if (qaCount >= 3 && pitfallCount >= 2 && workedCount >= 3) totalDeepDives += 1;
+  }
 
   const labCount = await page.locator('.lab').count();
   check(labCount >= 2, `chapter ${id}: has at least 2 labs`, String(labCount));
@@ -116,6 +125,16 @@ for (let id = 1; id <= TOTAL_CHAPTERS; id += 1) {
     if (id === 1 && li === 0) {
       await page.waitForTimeout(300);
       await page.screenshot({ path: path.join(shots, 'lab-01-passed-1440.png') });
+      await lab.locator('.tool-btn', { hasText: '精讲' }).click();
+      await lab.locator('.lab-guide').waitFor({ timeout: 3000 });
+      const guideText = await lab.locator('.lab-guide').innerText();
+      guideChecked = guideText.includes('解题思路') && guideText.includes('面试延伸') && guideText.includes('常见坑');
+      await page.waitForTimeout(250);
+      await page.evaluate(() => {
+        document.getElementById('lab-context-budget')?.scrollIntoView({ block: 'start' });
+      });
+      await page.waitForTimeout(250);
+      await page.screenshot({ path: path.join(shots, 'lab-01-guide-1440.png') });
     }
     labResults.push({ chapter: id, title, starterFailed, passText });
   }
@@ -124,11 +143,25 @@ for (let id = 1; id <= TOTAL_CHAPTERS; id += 1) {
 check(totalDiagrams === 15, 'all 15 diagrams render', String(totalDiagrams));
 check(totalTables >= 6, 'comparison tables render', String(totalTables));
 check(totalSections >= 90, 'chapter sections render', String(totalSections));
+check(totalDeepDives === TOTAL_CHAPTERS, 'every chapter has deep-dive worked example, pitfalls and 3+ Q&A', String(totalDeepDives));
+check(guideChecked, 'lab guide panel opens with approach, pitfalls and interview notes');
 check(labResults.length === TOTAL_LABS, 'all 54 labs found and exercised', `found ${labResults.length}`);
 const badLabs = labResults.filter((r) => !(r.starterFailed && r.passText.includes('全部通过')));
 check(badLabs.length === 0, 'every lab: starter fails, solution passes 100%', JSON.stringify(badLabs.map((r) => `ch${r.chapter} ${r.title}`)));
 
-// Screenshots: client comparison chapter + lab
+// Deep-dive screenshot (chapter 5)
+await page.evaluate(() => {
+  window.location.hash = '#/chapter/5';
+});
+await page.waitForFunction(() => document.querySelector('.chapter-big-num')?.textContent?.trim() === '05');
+await page.waitForTimeout(300);
+await page.evaluate(() => document.getElementById('deepdive')?.scrollIntoView({ block: 'start' }));
+await page.waitForTimeout(350);
+await page.locator('.dd-qa-item summary').first().click();
+await page.waitForTimeout(250);
+await page.screenshot({ path: path.join(shots, 'chapter-05-deepdive-1440.png') });
+
+// Screenshots: client comparison chapter + gallery + lab
 await page.evaluate(() => {
   window.location.hash = '#/chapter/18';
 });
@@ -137,6 +170,30 @@ await page.waitForTimeout(400);
 await page.evaluate(() => window.scrollTo(0, 0));
 await page.waitForTimeout(250);
 await page.screenshot({ path: path.join(shots, 'chapter-18-1440.png') });
+
+check((await page.locator('.cg-client').count()) === 4, 'client gallery has 4 clients');
+const galleryImgs = page.locator('.cg-thumb img');
+const galleryImgCount = await galleryImgs.count();
+for (let i = 0; i < galleryImgCount; i += 1) {
+  await galleryImgs.nth(i).scrollIntoViewIfNeeded();
+  await page.waitForTimeout(180);
+}
+await page.waitForTimeout(500);
+const galleryLoaded = await galleryImgs.evaluateAll((imgs) => imgs.every((img) => img.complete && img.naturalWidth > 0));
+check(galleryImgCount >= 10 && galleryLoaded, 'all client screenshots load', `${galleryImgCount} images`);
+await page.locator('.cg-client').first().scrollIntoViewIfNeeded();
+await page.waitForTimeout(350);
+await page.screenshot({ path: path.join(shots, 'chapter-18-gallery-1440.png') });
+await page.locator('.cg-thumb').first().click();
+await page.waitForSelector('.cg-lightbox');
+await page.waitForTimeout(300);
+const lightboxOk = await page.locator('.cg-lightbox img').evaluate((img) => img.complete && img.naturalWidth > 0);
+check(lightboxOk, 'screenshot lightbox opens with image');
+await page.screenshot({ path: path.join(shots, 'chapter-18-lightbox-1440.png') });
+await page.keyboard.press('Escape');
+await page.waitForTimeout(250);
+check((await page.locator('.cg-lightbox').count()) === 0, 'lightbox closes on Escape');
+
 await page.locator('.data-table').first().scrollIntoViewIfNeeded();
 await page.waitForTimeout(300);
 await page.screenshot({ path: path.join(shots, 'chapter-18-table-1440.png') });
@@ -169,7 +226,7 @@ await page.waitForTimeout(200);
 const sectionCount = await page.locator('.chapter-section').count();
 await page.locator('.topbar-btn').click();
 await page.waitForSelector('.toc-pop');
-check((await page.locator('.toc-pop-item').count()) === sectionCount, 'TOC lists all sections', `${await page.locator('.toc-pop-item').count()} / ${sectionCount}`);
+check((await page.locator('.toc-pop-item').count()) === sectionCount + 1, 'TOC lists all sections + deep dive', `${await page.locator('.toc-pop-item').count()} / ${sectionCount + 1}`);
 await page.locator('.toc-pop-item').nth(1).click();
 await page.waitForTimeout(700);
 check((await page.locator('.toc-pop').count()) === 0, 'TOC closes after jump');

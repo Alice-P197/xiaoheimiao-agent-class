@@ -5,6 +5,7 @@ import {
   type ChapterMeta,
 } from '../data/course';
 import { Blocks, renderInline } from './Blocks';
+import { DeepDive } from './DeepDive';
 import { Icon } from './Icon';
 
 interface Props {
@@ -100,6 +101,8 @@ export function ChapterView({
           </section>
         ))}
       </div>
+
+      <DeepDive chapterId={chapter.id} />
 
       <section className="takeaways" aria-labelledby="takeaways-title">
         <div className="takeaways-head">

@@ -9,7 +9,8 @@ export type Block =
   | { type: 'lab'; labId: string }
   | { type: 'diagram'; name: string; caption?: string }
   | { type: 'case'; title: string; items: { label: string; text: string }[] }
-  | { type: 'table'; headers: string[]; rows: string[][] };
+  | { type: 'table'; headers: string[]; rows: string[][] }
+  | { type: 'gallery'; name: string };
 
 export interface Section {
   id: string;
@@ -19,7 +20,7 @@ export interface Section {
 
 const RE_CODE_OPEN = /^```([\w-]*)\s*(.*)$/;
 const RE_CODE_CLOSE = /^```\s*$/;
-const RE_CONTAINER_OPEN = /^:::(lab|diagram|case)\s+(.+?)\s*$/;
+const RE_CONTAINER_OPEN = /^:::(lab|diagram|case|gallery)\s+(.+?)\s*$/;
 const RE_CONTAINER_CLOSE = /^:::\s*$/;
 const RE_CALLOUT_OPEN = /^>\s*\[!(INSIGHT|WARNING|NOTE)\]\s*(.*)$/i;
 const RE_UL = /^[-*]\s+(.*)$/;
@@ -87,7 +88,7 @@ export function parseChapter(markdown: string): Section[] {
     if (line.startsWith(':::')) {
       const match = line.match(RE_CONTAINER_OPEN);
       if (match) {
-        const kind = match[1] as 'lab' | 'diagram' | 'case';
+        const kind = match[1] as 'lab' | 'diagram' | 'case' | 'gallery';
         const arg = match[2].trim();
         const body: string[] = [];
         i += 1;
@@ -99,6 +100,8 @@ export function parseChapter(markdown: string): Section[] {
 
         if (kind === 'lab') {
           ensureSection().blocks.push({ type: 'lab', labId: arg });
+        } else if (kind === 'gallery') {
+          ensureSection().blocks.push({ type: 'gallery', name: arg });
         } else if (kind === 'diagram') {
           const captionLine = body.find((l) => l.trim());
           const caption = captionLine ? captionLine.replace(/^caption:\s*/, '').trim() : undefined;
