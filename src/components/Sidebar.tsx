@@ -1,0 +1,122 @@
+import { CHAPTERS, PARTS, chaptersInPart } from '../data/course';
+import { Icon } from './Icon';
+
+interface Props {
+  open: boolean;
+  view: 'home' | 'chapter';
+  chapterId: number | null;
+  completed: Set<number>;
+  onClose: () => void;
+  onResetRequest: () => void;
+}
+
+const pad = (n: number) => String(n).padStart(2, '0');
+
+export function BrandMark({ size = 34 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden="true" className="brand-mark">
+      <rect width="40" height="40" rx="10" fill="#0B1B2B" />
+      <path d="M10.5 21.5a9.5 9.5 0 0 1 16.6-6.3" fill="none" stroke="#F6F8F4" strokeWidth="2.8" strokeLinecap="round" />
+      <path d="M29.5 19a9.5 9.5 0 0 1-16.6 6.3" fill="none" stroke="#5B84FF" strokeWidth="2.8" strokeLinecap="round" />
+      <path d="M27 9.5v6h-6" fill="none" stroke="#F6F8F4" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="10.5" cy="25.5" r="2.7" fill="#F4A61A" />
+    </svg>
+  );
+}
+
+export function Sidebar({ open, view, chapterId, completed, onClose, onResetRequest }: Props) {
+  const doneCount = completed.size;
+  const currentIndex = view === 'chapter' && chapterId ? CHAPTERS.findIndex((c) => c.id === chapterId) + 1 : 0;
+
+  return (
+    <aside className={`sidebar ${open ? 'is-open' : ''}`} aria-label="课程导航">
+      <div className="sidebar-brand-row">
+        <a href="#/" className="brand" onClick={onClose} aria-label="Agent 工程 · 返回课程总览">
+          <BrandMark />
+          <span className="brand-text">
+            <span className="brand-name">Agent 工程</span>
+            <span className="brand-sub">从单智能体到 Harness</span>
+          </span>
+        </a>
+        <button type="button" className="icon-btn sidebar-close" onClick={onClose} aria-label="关闭导航" data-tip="关闭">
+          <Icon name="x" size={18} />
+        </button>
+      </div>
+
+      <div className="side-progress">
+        <div className="side-progress-top">
+          <span className="side-progress-label">学习进度</span>
+          <span className="side-progress-num">
+            {doneCount}
+            <span> / {CHAPTERS.length}</span>
+          </span>
+          <button
+            type="button"
+            className="icon-btn side-reset"
+            onClick={onResetRequest}
+            aria-label="重置学习进度"
+            data-tip="重置进度"
+          >
+            <Icon name="reset" size={14} />
+          </button>
+        </div>
+        <div className="side-progress-track" aria-hidden="true">
+          {CHAPTERS.map((ch) => (
+            <span
+              key={ch.id}
+              className={`sp-seg ${completed.has(ch.id) ? 'is-done' : ''} ${currentIndex === ch.id ? 'is-current' : ''}`}
+            />
+          ))}
+        </div>
+      </div>
+
+      <nav className="side-nav" aria-label="章节目录">
+        {PARTS.map((part) => (
+          <div className="nav-part" key={part.id}>
+            <div className="nav-part-head">
+              <span className={`nav-part-ord nav-part-ord--${part.accent}`}>阶段 {part.ordinal}</span>
+              <span className="nav-part-name">{part.name}</span>
+            </div>
+            <ul className="nav-list">
+              {chaptersInPart(part.id).map((ch) => {
+                const active = view === 'chapter' && chapterId === ch.id;
+                const done = completed.has(ch.id);
+                return (
+                  <li key={ch.id}>
+                    <a
+                      href={`#/chapter/${ch.id}`}
+                      className={`nav-item ${active ? 'is-active' : ''} ${done ? 'is-done' : ''}`}
+                      aria-current={active ? 'page' : undefined}
+                      onClick={() => {
+                        onClose();
+                        if (active) window.scrollTo({ top: 0, behavior: 'auto' });
+                      }}
+                    >
+                      <span className="nav-num">{pad(ch.id)}</span>
+                      <span className="nav-title">{ch.title}</span>
+                      {done && (
+                        <span className="nav-done" aria-label="已完成">
+                          <Icon name="check" size={13} />
+                        </span>
+                      )}
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))}
+      </nav>
+
+      <div className="sidebar-foot">
+        <div className="side-path" aria-hidden="true">
+          <span>单智能体</span>
+          <span className="side-path-line" />
+          <span>多智能体</span>
+          <span className="side-path-line" />
+          <span>Harness</span>
+        </div>
+      </div>
+    </aside>
+  );
+}

@@ -1,0 +1,55 @@
+:root {
+  --ink: #0b1b2b;
+  --ink-2: #16304a;
+  --ink-3: #24425f;
+  --paper: #f0f2ee;
+  --paper-2: #e9ede8;
+  --surface: #fbfcfa;
+  --white: #ffffff;
+  --line: #d6ddd8;
+  --line-strong: #bdc8c3;
+  --text: #142435;
+  --body: #263a4d;
+  --muted: #586977;
+  --muted-2: #7d8b96;
+
+  --cobalt: #2447f9;
+  --cobalt-deep: #1836cc;
+  --cobalt-bright: #5b84ff;
+  --cobalt-soft: #e9eeff;
+
+  --amber: #f4a61a;
+  --amber-deep: #b37200;
+  --amber-soft: #fff3da;
+
+  --mint: #0e8a72;
+  --mint-deep: #0b5c4c;
+  --mint-soft: #e4f5ef;
+
+  --coral: #c8433a;
+  --coral-soft: #fbecea;
+
+  --code-bg: #0b1622;
+  --code-bg-2: #0d1b2b;
+  --code-line: rgba(255, 255, 255, 0.08);
+  --code-text: #e7eef6;
+
+  --sidebar-w: 288px;
+  --topbar-h: 64px;
+
+  --font-sans: 'Noto Sans SC Variable', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif;
+  --font-serif: 'Space Grotesk Variable', 'Noto Serif SC Variable', 'Songti SC', 'STSong', serif;
+  --font-display: 'Noto Serif SC Variable', 'Songti SC', 'STSong', serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, 'SFMono-Regular', Consolas, monospace;
+
+  --shadow-sm: 0 1px 2px rgba(11, 27, 43, 0.06), 0 4px 12px rgba(11, 27, 43, 0.04);
+  --shadow-md: 0 18px 50px -18px rgba(11, 27, 43, 0.28);
+
+  --radius-sm: 8px;
+  --radius: 14px;
+  --radius-lg: 20px;
+  --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+
+  --content-max: 1040px;
+  --prose-max: 720px;
+}
