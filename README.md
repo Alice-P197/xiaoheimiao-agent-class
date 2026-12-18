@@ -1,5 +1,7 @@
 # 小黑喵 Agent 开发小课堂
 
+> 更多项目与工具入口：[小黑喵HUB](https://alice-p197.github.io/)
+
 一套以**代码题练习 + 项目实战**为核心的交互式 Agent 工程教程：**5 个阶段、20 个章节、54 道可运行代码题、40 份可在浏览器里直接编辑运行的 Python × JavaScript 双语言实战、20 个典型案例、15 幅架构图、1 个支持 BYOK 的可交互 Agent 工作台，以及 Python / JavaScript 两套在线运行的毕业内核**。
 
 从大模型如何工作讲起，把单 Agent 彻底讲明白，再进入多智能体、Harness 架构与客户端设计，横向对比 Claude Code、Codex、DSH 与 Antigravity，最后用综合实战与排错题冲刺大厂面试。每一章对应「项目工坊」里的一个里程碑——用 Python 或 JavaScript 两套代码栈在线练习，接入你自己的模型 Key（BYOK），从第 1 章一路搭到第 20 章，得到完整可运行的 Agent 应用。
